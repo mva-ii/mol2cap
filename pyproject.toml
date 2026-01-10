@@ -1,8 +1,11 @@
 [project]
-name = "MoleculeCaptioning"
+name = "molecule-captioning"
 version = "0.1.0"
 description = "Molecule Captioning"
 readme = "README.md"
+authors = [
+    { name = "Simon Sassi", email = "12765875+maxerbox@users.noreply.github.com" }
+]
 requires-python = ">=3.10"
 dependencies = [
     "datasets==2.18.0",
@@ -11,20 +14,20 @@ dependencies = [
     "lightning==2.2.1",
     "nltk==3.8.1",
     "numpy==1.26.4",
-    "rdkit==2023.9.6",
+    "rdkit==2025.09.3",
     "rouge-score==0.1.2",
     "selfies==2.2.0",
-    "timm==0.5.4",
+    "timm==1.0.13",
     "torch-geometric==2.6.1",
-    "transformers==4.25.1",
-    "wandb==0.16.5",
+    "transformers==4.48.2",
+    "wandb==0.22.3",
     "yacs==0.1.8",
     "torch>=2.8.0,<2.9.0",
     "torch-scatter>=2.1.2",
-    "microsoft-python-type-stubs>=0",
+    "huggingface-hub[hf-xet]>=0.36.0",
 ]
 [tool.uv.sources]
-xmolcap = { path = "src", editable = true }
+mol-cap = { path = "src", editable = true }
 torch = [
   { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
@@ -54,8 +57,15 @@ torch-scatter = ["torch"]
 dev = [
     "ipykernel>=7.1.0",
     "ipywidgets>=8.1.8",
+    "microsoft-python-type-stubs",
     "nb-clean>=4.0.1",
+    "pandas-stubs>=2.3.3.251219",
     "pre-commit>=4.5.1",
     "rdkit-stubs>=0.8",
     "ruff>=0.14.11",
+    "tqdm-stubs>=0.2.1",
 ]
+
+[[tool.mypy.overrides]]
+module = ["torch_geometric.*"]
+follow_untyped_imports = true
