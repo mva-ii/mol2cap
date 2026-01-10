@@ -1,11 +1,16 @@
+import math
+
 import lightning as pl
+import torch
+from yacs.config import CfgNode
+from torch import optim
+from transformers import AutoModel
+
+from .backbones.graph.momu import MoMu
 from .backbones.lang.t5 import T5ForMultimodalConditionalGeneration
 from .backbones.vision.swin import SwinTransformer
-from .backbones.graph.momu import MoMu
-from transformers import AutoModel
-import torch
-from torch import optim
-import math
+
+torch.serialization.add_safe_globals([CfgNode])
 
 
 class T5MultimodalModel(pl.LightningModule):
