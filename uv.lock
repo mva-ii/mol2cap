@@ -1200,12 +1200,11 @@ wheels = [
 
 [[package]]
 name = "lightning"
-version = "2.2.1"
+version = "2.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fsspec", extra = ["http"] },
     { name = "lightning-utilities" },
-    { name = "numpy" },
     { name = "packaging" },
     { name = "pytorch-lightning" },
     { name = "pyyaml" },
@@ -1215,9 +1214,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/42/d9/01249106d73a273cee8017cf28fce9d25b625c2193f929bf43d33433664b/lightning-2.2.1.tar.gz", hash = "sha256:b3e46d596b32cafd1fb9b21fdba1b1767df97b1af5cc702693d1c51df60b19aa", size = 1719673, upload-time = "2024-03-04T18:59:42.268Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1a/d5/892ea38816925b3511493e87b0b32494122bf8a20e66f4f2cd2667f95625/lightning-2.6.0.tar.gz", hash = "sha256:881841716b59c1837ae0c562c2e64fea9bcf49ef9de3867bd1f868557ec23d04", size = 656539, upload-time = "2025-11-28T09:34:25.069Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a0/4a/b7d4f62449d940ce43d4657322a14f5718815b648f9d2b0b23a195acb646/lightning-2.2.1-py3-none-any.whl", hash = "sha256:fec9b49d29a6019e8fe49e825082bab8d5ea3fde8e4b36dcf5c8896c2bdb86c3", size = 2054156, upload-time = "2024-03-04T18:59:38.295Z" },
+    { url = "https://files.pythonhosted.org/packages/d6/e9/36b340c7ec01dad6f034481e98fc9fc0133307beb05c714c0542af98bbde/lightning-2.6.0-py3-none-any.whl", hash = "sha256:f1a13a48909960a3454518486f113fae4fadb2db0e28e9c50d8d38d46c9dc3d6", size = 845956, upload-time = "2025-11-28T09:34:23.273Z" },
 ]
 
 [[package]]
@@ -1344,9 +1343,10 @@ dev = [
     { name = "nb-clean" },
     { name = "pandas-stubs" },
     { name = "pre-commit" },
-    { name = "rdkit-stubs" },
     { name = "ruff" },
     { name = "tqdm-stubs" },
+    { name = "types-pyyaml" },
+    { name = "yacs-stubgen" },
 ]
 
 [package.metadata]
@@ -1355,7 +1355,7 @@ requires-dist = [
     { name = "gradio", specifier = "==5.12.0" },
     { name = "gradio-client", specifier = "==1.5.4" },
     { name = "huggingface-hub", extras = ["hf-xet"], specifier = ">=0.36.0" },
-    { name = "lightning", specifier = "==2.2.1" },
+    { name = "lightning", specifier = "==2.6.0" },
     { name = "nltk", specifier = "==3.8.1" },
     { name = "numpy", specifier = "==1.26.4" },
     { name = "rdkit", specifier = "==2025.9.3" },
@@ -1380,9 +1380,10 @@ dev = [
     { name = "nb-clean", specifier = ">=4.0.1" },
     { name = "pandas-stubs", specifier = ">=2.3.3.251219" },
     { name = "pre-commit", specifier = ">=4.5.1" },
-    { name = "rdkit-stubs", specifier = ">=0.8" },
     { name = "ruff", specifier = ">=0.14.11" },
     { name = "tqdm-stubs", specifier = ">=0.2.1" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20250915" },
+    { name = "yacs-stubgen", specifier = ">=0.3.1" },
 ]
 
 [[package]]
@@ -2759,15 +2760,6 @@ wheels = [
 ]
 
 [[package]]
-name = "rdkit-stubs"
-version = "0.8"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/af/e0/67632bd3811b1d24b9eb912912321003ad7ab02b0ac93dd6c955840ec537/rdkit-stubs-0.8.tar.gz", hash = "sha256:2af5a1dcccdc85e598fda9b7f7ad3cc8bd6bc32fc55414a98d9fa69f85c12549", size = 101706, upload-time = "2024-09-19T18:43:50.549Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d9/0f/90088510d4758e0ee475ae1fc7f96e7bccd0e31f24107567075482b2fe9e/rdkit_stubs-0.8-py3-none-any.whl", hash = "sha256:1d58bcc604181b52713d62d5904386b1682c42b9694ddb20ceb81d3b896ccbd0", size = 186615, upload-time = "2024-09-19T18:43:49.101Z" },
-]
-
-[[package]]
 name = "referencing"
 version = "0.37.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3566,6 +3558,15 @@ wheels = [
 ]
 
 [[package]]
+name = "types-pyyaml"
+version = "6.0.12.20250915"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/69/3c51b36d04da19b92f9e815be12753125bd8bc247ba0470a982e6979e71c/types_pyyaml-6.0.12.20250915.tar.gz", hash = "sha256:0f8b54a528c303f0e6f7165687dd33fafa81c807fcac23f632b63aa624ced1d3", size = 17522, upload-time = "2025-09-15T03:01:00.728Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bd/e0/1eed384f02555dde685fff1a1ac805c1c7dcb6dd019c916fe659b1c1f9ec/types_pyyaml-6.0.12.20250915-py3-none-any.whl", hash = "sha256:e7d4d9e064e89a3b3cae120b4990cd370874d2bf12fa5f46c97018dd5d3c9ab6", size = 20338, upload-time = "2025-09-15T03:00:59.218Z" },
+]
+
+[[package]]
 name = "typing-extensions"
 version = "4.15.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3867,6 +3868,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/44/3e/4a45cb0738da6565f134c01d82ba291c746551b5bc82e781ec876eb20909/yacs-0.1.8.tar.gz", hash = "sha256:efc4c732942b3103bea904ee89af98bcd27d01f0ac12d8d4d369f1e7a2914384", size = 11100, upload-time = "2020-08-10T16:37:47.755Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/38/4f/fe9a4d472aa867878ce3bb7efb16654c5d63672b86dc0e6e953a67018433/yacs-0.1.8-py3-none-any.whl", hash = "sha256:99f893e30497a4b66842821bac316386f7bd5c4f47ad35c9073ef089aa33af32", size = 14747, upload-time = "2020-08-10T16:37:46.4Z" },
+]
+
+[[package]]
+name = "yacs-stubgen"
+version = "0.3.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "yacs" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/42/f7/38c67a7a70e05fd9edf17951bac48ca95a060b73e1839aea8c275f84052f/yacs_stubgen-0.3.1.tar.gz", hash = "sha256:433394db4d90bba42138f51380513d9f55c93c94ce851f4b5bdc78de999d33bd", size = 3063, upload-time = "2025-11-15T03:45:06.548Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f7/be/ab94ed0397e84f08b9ae581d6d5e03c46fefaa7ea9a5a8e705ed12a9ec39/yacs_stubgen-0.3.1-py3-none-any.whl", hash = "sha256:ba92211f80605e7ba406e5f0db283b28c734c4cff20ec7827620fb01999ccd62", size = 4019, upload-time = "2025-11-15T03:45:05.326Z" },
 ]
 
 [[package]]
