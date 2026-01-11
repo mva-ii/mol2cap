@@ -2,13 +2,13 @@ import math
 
 import lightning as pl
 import torch
-from yacs.config import CfgNode
+from yacs.config import CfgNode  # type: ignore
 from torch import optim
-from transformers import AutoModel
+from transformers import AutoModel  # type: ignore
 
-from .backbones.graph.momu import MoMu
-from .backbones.lang.t5 import T5ForMultimodalConditionalGeneration
-from .backbones.vision.swin import SwinTransformer
+from src.backbones.graph.momu import MoMu
+from src.backbones.lang.t5 import T5ForMultimodalConditionalGeneration
+from src.backbones.vision.swin import SwinTransformer
 
 torch.serialization.add_safe_globals([CfgNode])
 
@@ -295,8 +295,8 @@ class T5MultimodalModel(pl.LightningModule):
 
     def configure_optimizers(self):
         optimizer = optim.AdamW(self.parameters(), lr=self.args.lr)
-
-        max_iter = self.args.epochs * self.args.train_data_len
+        train_data_len = self.args.train_size // self.args.grad_accum
+        max_iter = self.args.epochs * train_data_len
         warmup_steps = int(max_iter * self.args.warmup_ratio)
         scheduler = {
             "scheduler": self.cosine_scheduler(optimizer, max_iter, warmup_steps),
