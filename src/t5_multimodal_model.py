@@ -300,24 +300,39 @@ class T5MultimodalModel(pl.LightningModule):
         preds = self.generate_captioning(batch)
         targets = batch["caption"]
 
-        # Update Metrics
-        self.bleu_score.update(preds, [[t] for t in targets])
-        self.rouge_score.update(preds, targets)
+        # Compute BLEU and ROUGE scores for the batch
+        batch_bleu = self.bleu_score(preds, [[t] for t in targets])
+        rouge_scores = self.rouge_score(preds, targets)
 
-    def on_validation_epoch_end(self):
-        bleu4_score = self.bleu_score.compute()
-        rouge_scores = self.rouge_score.compute()
-
-        self.log("val/bleu4", bleu4_score, prog_bar=True, logger=True)
         self.log(
-            "val/rouge1", rouge_scores["rouge1_fmeasure"], prog_bar=True, logger=True
+            "val/bleu4",
+            batch_bleu,
+            on_step=False,
+            on_epoch=True,
+            prog_bar=True,
+            logger=True,
         )
-        self.log("val/rouge2", rouge_scores["rouge2_fmeasure"], logger=True)
-        self.log("val/rougeL", rouge_scores["rougeL_fmeasure"], logger=True)
-
-        # Reset for the next epoch
-        self.bleu_score.reset()
-        self.rouge_score.reset()
+        self.log(
+            "val/rouge1",
+            rouge_scores["rouge1_fmeasure"],
+            on_step=False,
+            on_epoch=True,
+            logger=True,
+        )
+        self.log(
+            "val/rouge2",
+            rouge_scores["rouge2_fmeasure"],
+            on_step=False,
+            on_epoch=True,
+            logger=True,
+        )
+        self.log(
+            "val/rougeL",
+            rouge_scores["rougeL_fmeasure"],
+            on_step=False,
+            on_epoch=True,
+            logger=True,
+        )
 
     def configure_optimizers(self):
         optimizer = optim.AdamW(self.parameters(), lr=self.args.lr)
