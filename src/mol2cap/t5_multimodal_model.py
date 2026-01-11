@@ -2,10 +2,10 @@ import math
 
 import lightning as pl
 import torch
-from yacs.config import CfgNode  # type: ignore
 from torch import optim
-from transformers import AutoModel  # type: ignore
 from torchmetrics.text import BLEUScore, ROUGEScore
+from transformers import AutoModel  # type: ignore
+from yacs.config import CfgNode  # type: ignore
 
 from mol2cap.backbones.graph.momu import MoMu
 from mol2cap.backbones.lang.t5 import T5ForMultimodalConditionalGeneration
@@ -13,14 +13,18 @@ from mol2cap.backbones.vision.swin import SwinTransformer
 
 torch.serialization.add_safe_globals([CfgNode])
 
+from huggingface_hub import PyTorchModelHubMixin
 
-class T5MultimodalModel(pl.LightningModule):
+
+class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
     def __init__(self, args):
         super().__init__()
         self.args = args
         self.bleu_score = BLEUScore()
         self.rouge_score = ROUGEScore(rouge_keys=("rouge1", "rouge2", "rougeL"))
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        use_cuda = bool(getattr(args, "cuda", False)) and torch.cuda.is_available()
+        device = torch.device("cuda" if use_cuda else "cpu")
+        self._model_device = device
         # Initialize multimodal text-based model
         self.t5_model = T5ForMultimodalConditionalGeneration.from_pretrained(
             args.t5.pretrained_model_name_or_path,
@@ -37,6 +41,7 @@ class T5MultimodalModel(pl.LightningModule):
             fusion_encoder_layers=args.multimodal.fusion_encoder_layers,
             fusion_decoder_layers=args.multimodal.fusion_decoder_layers,
         )
+        self.t5_model.to(device)
 
         if args.multimodal.use_visual_feature:
             # Initialize visual model
@@ -54,6 +59,7 @@ class T5MultimodalModel(pl.LightningModule):
             self.roberta_model = AutoModel.from_pretrained(
                 args.roberta.pretrained_model_name_or_path
             )
+            self.roberta_model.to(device)
 
             if not args.multimodal.trainable_smiles:
                 self.roberta_model.eval()
@@ -80,6 +86,24 @@ class T5MultimodalModel(pl.LightningModule):
         labels = batch["labels"]
         images = batch["images"]
         graph = batch["graph"]
+
+        t5_device = next(self.t5_model.parameters()).device
+        input_ids = input_ids.to(t5_device)
+        attention_mask = attention_mask.to(t5_device)
+        labels = labels.to(t5_device)
+
+        if self.args.multimodal.use_smiles_feature:
+            roberta_device = next(self.roberta_model.parameters()).device
+            smiles_input_ids = smiles_input_ids.to(roberta_device)
+            smiles_attention_mask = smiles_attention_mask.to(roberta_device)
+
+        if self.args.multimodal.use_visual_feature:
+            swin_device = next(self.swin_model.parameters()).device
+            images = images.to(swin_device)
+
+        if self.args.multimodal.use_graph_feature:
+            graph_device = next(self.graph_model.parameters()).device
+            graph = graph.to(graph_device)
 
         image_features = None
         smiles_features = None
@@ -137,6 +161,24 @@ class T5MultimodalModel(pl.LightningModule):
         labels = batch["labels"]
         images = batch["images"]
         graph = batch["graph"]
+
+        t5_device = next(self.t5_model.parameters()).device
+        input_ids = input_ids.to(t5_device)
+        attention_mask = attention_mask.to(t5_device)
+        labels = labels.to(t5_device)
+
+        if self.args.multimodal.use_smiles_feature:
+            roberta_device = next(self.roberta_model.parameters()).device
+            smiles_input_ids = smiles_input_ids.to(roberta_device)
+            smiles_attention_mask = smiles_attention_mask.to(roberta_device)
+
+        if self.args.multimodal.use_visual_feature:
+            swin_device = next(self.swin_model.parameters()).device
+            images = images.to(swin_device)
+
+        if self.args.multimodal.use_graph_feature:
+            graph_device = next(self.graph_model.parameters()).device
+            graph = graph.to(graph_device)
 
         image_features = None
         smiles_features = None

@@ -2,7 +2,7 @@ import csv
 import os
 import pickle
 from argparse import Namespace
-
+from pathlib import Path
 import yaml
 from rdkit import Chem
 from torch_geometric.utils.smiles import to_rdmol
@@ -12,6 +12,13 @@ import pandas as pd
 from inference import Inferencer
 from mol2cap.utils import set_nested_attr
 import app_config
+import kagglehub  # type: ignore
+
+base_line_data_dir = Path(
+    kagglehub.competition_download("molecular-graph-captioning")
+    / Path("data_baseline")
+    / Path("data")
+)
 
 
 def define_model(model_config_path, ckpt_path):
@@ -28,7 +35,7 @@ def define_model(model_config_path, ckpt_path):
     return model
 
 
-model = define_model(app_config.CFG_PATH, app_config.CFG_PATH)
+model = define_model(app_config.CFG_PATH, app_config.CKPT_PATH)
 
 
 def molecule_captioning(
@@ -55,7 +62,7 @@ def _append_rows_to_csv(csv_path: str, rows: list[dict], write_header: bool) -> 
         writer.writerows(rows)
 
 
-path = "data/test_graphs.pkl"
+path = base_line_data_dir / "test_graphs.pkl"
 with open(path, "rb") as f:
     pkl_data = pickle.load(f)
 
@@ -66,7 +73,7 @@ for i, data in enumerate(tqdm(pkl_data, desc="Converting graphs", unit="mol")):
         {
             "idx": data.id,
             "description": getattr(data, "description", None),
-            "smiles": Chem.MolToSmiles(mol),
+            "smiles": Chem.MolToSmiles(mol),  # noqa: E1101 # type: ignore
         }
     )
 

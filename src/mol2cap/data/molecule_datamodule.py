@@ -1,11 +1,11 @@
 from pathlib import Path
 
+import kagglehub  # type: ignore
 import lightning as L
 from transformers import AutoTokenizer  # type: ignore
 
-from mol2cap.data.utils import process_graph_to_smiles
 from mol2cap.data.dataset_module import get_dataloaders
-import kagglehub  # type: ignore
+from mol2cap.data.utils import process_graph_to_smiles
 
 
 class MoleculeDatamodule(L.LightningDataModule):
