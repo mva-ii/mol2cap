@@ -303,6 +303,7 @@ class T5MultimodalModel(pl.LightningModule):
             on_epoch=True,
             prog_bar=True,
             logger=True,
+            batch_size=len(batch["input_ids"]),
         )
         self.log(
             "val/rouge1",
@@ -310,6 +311,7 @@ class T5MultimodalModel(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             logger=True,
+            batch_size=len(batch["input_ids"]),
         )
         self.log(
             "val/rouge2",
@@ -317,6 +319,7 @@ class T5MultimodalModel(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             logger=True,
+            batch_size=len(batch["input_ids"]),
         )
         self.log(
             "val/rougeL",
@@ -324,6 +327,7 @@ class T5MultimodalModel(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             logger=True,
+            batch_size=len(batch["input_ids"]),
         )
 
     def configure_optimizers(self):
