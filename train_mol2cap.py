@@ -22,7 +22,6 @@ def main(args):
 
     data_module = MoleculeDatamodule(
         roberta_pretrained_model_name_or_path=args.roberta.pretrained_model_name_or_path,
-        root_dir="data",
         tokenizer=tokenizer,
         batch_size=args.batch_size,
         num_workers=args.num_workers,

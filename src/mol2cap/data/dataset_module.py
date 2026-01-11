@@ -1,5 +1,3 @@
-import pickle
-
 from datasets import Image, Dataset as HFDataset  # type: ignore
 from torch_geometric.data import DataLoader as DataLoaderGeo
 from torch_geometric.data import Dataset
@@ -13,7 +11,6 @@ class MultimodalMoleculeCaptioning(Dataset):
     def __init__(
         self,
         tokenizer: T5Tokenizer,
-        dataset_path_graph: str,
         dataset_path_parquet: str,
         roberta_pretrained_model_name_or_path: str,
         input_max_length=512,
@@ -23,8 +20,7 @@ class MultimodalMoleculeCaptioning(Dataset):
         self.dataset = HFDataset.from_parquet(dataset_path_parquet).cast_column(
             "image", Image()
         )
-        with open(dataset_path_graph, "rb") as f:
-            pkl_data = pickle.load(f)  # TODO
+
         self.tokenizer = tokenizer
         self.input_max_length = input_max_length
         self.output_max_length = output_max_length
@@ -131,7 +127,6 @@ class MultimodalMoleculeCaptioning(Dataset):
 
 
 def get_dataloaders(
-    dataset_path_graph: str,
     dataset_path_parquet: str,
     roberta_pretrained_model_name_or_path: str,
     tokenizer,
@@ -140,7 +135,6 @@ def get_dataloaders(
     split: str = "train",
 ):
     dataset = MultimodalMoleculeCaptioning(
-        dataset_path_graph=dataset_path_graph,
         roberta_pretrained_model_name_or_path=roberta_pretrained_model_name_or_path,
         tokenizer=tokenizer,
         dataset_path_parquet=dataset_path_parquet,
