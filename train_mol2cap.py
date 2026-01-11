@@ -46,7 +46,7 @@ def main(args):
     )
 
     wandb_logger = WandbLogger(
-        log_model=False,
+        log_model="all",
         project="mol2text-retrieval",
         name=os.path.splitext(os.path.basename(args.model_config))[0],
     )
