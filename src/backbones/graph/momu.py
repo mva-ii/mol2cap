@@ -6,6 +6,7 @@ from transformers import BertConfig, BertModel
 
 from .momu_gnn import MoMuGNN
 
+
 class MoMu(nn.Module):
     def __init__(self, config):
         super(MoMu, self).__init__()
@@ -20,17 +21,17 @@ class MoMu(nn.Module):
         self.bert_hidden_dim = config["bert_hidden_dim"]
 
         self.projection_dim = config["projection_dim"]
-        
+
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.graph_encoder = MoMuGNN(
             num_layer=self.gin_num_layers,
             emb_dim=self.gin_hidden_dim,
-            gnn_type='gin',
+            gnn_type="gin",
             drop_ratio=self.drop_ratio,
-            JK='last'
+            JK="last",
         )
-        
-        state_dict = torch.load(config['pretrained_model_path'], map_location=device)
+
+        state_dict = torch.load(config["pretrained_model_path"], map_location=device)
         self.graph_encoder.load_state_dict(state_dict)
 
     def encode_structure(self, structure, proj=False):
@@ -41,4 +42,4 @@ class MoMu(nn.Module):
 
     def encode_structure_with_prob(self, structure, x, atomic_num_list, device):
         h, _ = self.graph_encoder(structure, x, atomic_num_list, device)
-        return self.graph_proj_head(h) 
+        return self.graph_proj_head(h)
