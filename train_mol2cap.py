@@ -81,7 +81,6 @@ if __name__ == "__main__":
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--warmup_ratio", type=float, default=0.04)
     parser.add_argument("--precision", type=str, default="32")
-    parser.add_argument("--dataset_name", type=str, default="lpm-24")
     parser.add_argument(
         "--model_config", type=str, default="src/mol2cap/configs/config_train.yaml"
     )

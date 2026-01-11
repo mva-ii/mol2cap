@@ -7,7 +7,7 @@ from torchvision import transforms
 from transformers import AutoTokenizer
 
 from mol2cap.backbones.graph.graph_featurizer import GraphFeaturizer
-from t5_multimodal_model import T5MultimodalModel
+from mol2cap.t5_multimodal_model import T5MultimodalModel
 
 default_constraints = sf.get_semantic_constraints()
 default_constraints["I"] = 5
