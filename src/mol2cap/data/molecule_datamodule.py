@@ -4,7 +4,7 @@ import lightning as L
 from transformers import AutoTokenizer  # type: ignore
 
 from mol2cap.data.utils import process_graph_to_smiles
-from mol2cap.dataset_module import get_dataloaders
+from mol2cap.data.dataset_module import get_dataloaders
 
 
 class MoleculeDatamodule(L.LightningDataModule):
