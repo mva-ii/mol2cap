@@ -5,6 +5,7 @@ import torch
 from yacs.config import CfgNode  # type: ignore
 from torch import optim
 from transformers import AutoModel  # type: ignore
+from torchmetrics.text import BLEUScore, ROUGEScore
 
 from src.backbones.graph.momu import MoMu
 from src.backbones.lang.t5 import T5ForMultimodalConditionalGeneration
@@ -17,6 +18,8 @@ class T5MultimodalModel(pl.LightningModule):
     def __init__(self, args):
         super().__init__()
         self.args = args
+        self.bleu_score = BLEUScore()
+        self.rouge_score = ROUGEScore(rouge_keys=["rouge1", "rouge2", "rougeL"])
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         # Initialize multimodal text-based model
         self.t5_model = T5ForMultimodalConditionalGeneration.from_pretrained(
@@ -292,6 +295,29 @@ class T5MultimodalModel(pl.LightningModule):
             graph_attention_mask,
         )
         self.log("eval_loss", loss, prog_bar=True, logger=True)
+
+        # Generate Predictions with full batch, not just smiles, because generate_captioning calls prepare_inputs and expects a full batch
+        preds = self.generate_captioning(batch)
+        targets = batch["caption"]
+
+        # Update Metrics
+        self.bleu_score.update(preds, [[t] for t in targets])
+        self.rouge_score.update(preds, targets)
+
+    def on_validation_epoch_end(self):
+        bleu4_score = self.bleu_score.compute()
+        rouge_scores = self.rouge_score.compute()
+
+        self.log("val/bleu4", bleu4_score, prog_bar=True, logger=True)
+        self.log(
+            "val/rouge1", rouge_scores["rouge1_fmeasure"], prog_bar=True, logger=True
+        )
+        self.log("val/rouge2", rouge_scores["rouge2_fmeasure"], logger=True)
+        self.log("val/rougeL", rouge_scores["rougeL_fmeasure"], logger=True)
+
+        # Reset for the next epoch
+        self.bleu_score.reset()
+        self.rouge_score.reset()
 
     def configure_optimizers(self):
         optimizer = optim.AdamW(self.parameters(), lr=self.args.lr)
