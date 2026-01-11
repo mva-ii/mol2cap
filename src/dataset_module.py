@@ -120,6 +120,7 @@ class MultimodalMoleculeCaptioning(Dataset):
             "labels": labels,
             "attention_mask": attention_mask,
             "images": self.image_transform(sample_image.convert("L").convert("RGB")),
+            "smiles": sample_smiles,
             "smiles_input_ids": smiles_input_ids,
             "smiles_attention_mask": smiles_attention_mask,
             "canonical": sample_smiles,
