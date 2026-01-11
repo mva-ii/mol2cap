@@ -10,7 +10,7 @@ from lightning.pytorch.loggers import WandbLogger
 from transformers import AutoTokenizer  # type: ignore
 
 from src.data.molecule_datamodule import MoleculeDatamodule
-from src.lightning_module import T5MultimodalModel
+from src.t5_multimodal_model import T5MultimodalModel
 from src.utils import set_nested_attr
 
 
