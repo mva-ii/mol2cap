@@ -1,28 +1,36 @@
-import torch
+from dataclasses import dataclass
+
 import torch.nn as nn
-import torch.nn.functional as F
+from huggingface_hub import PyTorchModelHubMixin
 
-from transformers import BertConfig, BertModel
-
-from .momu_gnn import MoMuGNN
+from backbones.graph.momu_gnn import MoMuGNN
 
 
-class MoMu(nn.Module):
-    def __init__(self, config):
+@dataclass
+class MoMuConfig:
+    gin_hidden_dim: int
+    gin_num_layers: int
+    drop_ratio: float
+    graph_pooling: str
+    graph_self: bool
+    bert_dropout: float
+    bert_hidden_dim: int
+    projection_dim: int
+
+
+class MoMu(nn.Module, PyTorchModelHubMixin):
+    def __init__(self, config: MoMuConfig):
         super(MoMu, self).__init__()
 
-        self.gin_hidden_dim = config["gin_hidden_dim"]
-        self.gin_num_layers = config["gin_num_layers"]
-        self.drop_ratio = config["drop_ratio"]
-        self.graph_pooling = config["graph_pooling"]
-        self.graph_self = config["graph_self"]
+        self.gin_hidden_dim = config.gin_hidden_dim
+        self.gin_num_layers = config.gin_num_layers
+        self.drop_ratio = config.drop_ratio
+        self.graph_pooling = config.graph_pooling
+        self.graph_self = config.graph_self
+        self.bert_dropout = config.bert_dropout
+        self.bert_hidden_dim = config.bert_hidden_dim
+        self.projection_dim = config.projection_dim
 
-        self.bert_dropout = config["bert_dropout"]
-        self.bert_hidden_dim = config["bert_hidden_dim"]
-
-        self.projection_dim = config["projection_dim"]
-
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.graph_encoder = MoMuGNN(
             num_layer=self.gin_num_layers,
             emb_dim=self.gin_hidden_dim,
@@ -31,15 +39,24 @@ class MoMu(nn.Module):
             JK="last",
         )
 
-        state_dict = torch.load(config["pretrained_model_path"], map_location=device)
-        self.graph_encoder.load_state_dict(state_dict)
-
-    def encode_structure(self, structure, proj=False):
+    def encode_structure(self, structure):
         h, seq_h, seq_h_mask = self.graph_encoder(structure)
-        if proj:
-            h = self.graph_proj_head(h)
         return h, seq_h, seq_h_mask
 
-    def encode_structure_with_prob(self, structure, x, atomic_num_list, device):
-        h, _ = self.graph_encoder(structure, x, atomic_num_list, device)
-        return self.graph_proj_head(h)
+
+# To upload the model to the hub, uncomment and run the following code:
+# model = MoMu(
+#     MoMuConfig(
+#         gin_hidden_dim=300,
+#         gin_num_layers=5,
+#         drop_ratio=0.0,
+#         graph_pooling="sum",
+#         graph_self=False,
+#         bert_hidden_dim=1024,
+#         bert_dropout=0.0,
+#         projection_dim=256,
+#     )
+# )
+# state_dict = torch.load("weights/graph_kvplm_pretrain.pt", map_location="cpu")
+# model.graph_encoder.load_state_dict(state_dict)
+# model.push_to_hub("maxerbox/momu")

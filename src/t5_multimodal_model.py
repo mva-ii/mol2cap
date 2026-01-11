@@ -37,19 +37,9 @@ class T5MultimodalModel(pl.LightningModule):
 
         if args.multimodal.use_visual_feature:
             # Initialize visual model
-            self.swin_model = SwinTransformer(
-                img_size=args.swin.img_size,
-                num_classes=0,
-                embed_dim=args.swin.embed_dim,
-                depths=args.swin.depths,
-                num_heads=args.swin.num_heads,
-            )
-
-            self.swin_model.load_state_dict(
-                torch.load(args.swin.pretrained_model_path, map_location=device)[
-                    "encoder"
-                ]
-            )
+            self.swin_model = SwinTransformer.from_pretrained(
+                args.swin.pretrained_model_name_or_path
+            ).to(device)
 
             if not args.multimodal.trainable_visual:
                 self.swin_model.eval()
@@ -68,7 +58,9 @@ class T5MultimodalModel(pl.LightningModule):
                     p.requires_grad = False
 
         if args.multimodal.use_graph_feature:
-            self.graph_model = MoMu(vars(args.momu))
+            self.graph_model = MoMu.from_pretrained(
+                args.momu.pretrained_model_name_or_path
+            ).to(device)
             if not args.multimodal.trainable_graph:
                 self.graph_model.eval()
                 for p in self.graph_model.parameters():
