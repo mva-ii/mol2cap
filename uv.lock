@@ -1361,7 +1361,7 @@ source = { git = "https://github.com/microsoft/python-type-stubs.git#692c37c3969
 [[package]]
 name = "molecule-captioning"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "datasets" },
     { name = "gradio" },
