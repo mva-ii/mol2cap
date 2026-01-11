@@ -10,7 +10,7 @@ from tqdm import tqdm
 import pandas as pd
 
 from inference import Inferencer
-from src.utils import set_nested_attr
+from mol2cap.utils import set_nested_attr
 import app_config
 
 

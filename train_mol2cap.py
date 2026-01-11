@@ -9,9 +9,9 @@ from lightning.pytorch.callbacks import LearningRateMonitor, ModelCheckpoint
 from lightning.pytorch.loggers import WandbLogger
 from transformers import AutoTokenizer  # type: ignore
 
-from src.data.molecule_datamodule import MoleculeDatamodule
-from src.t5_multimodal_model import T5MultimodalModel
-from src.utils import set_nested_attr
+from mol2cap.data.molecule_datamodule import MoleculeDatamodule
+from mol2cap.t5_multimodal_model import T5MultimodalModel
+from mol2cap.utils import set_nested_attr
 
 
 def main(args):
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     parser.add_argument("--precision", type=str, default="32")
     parser.add_argument("--dataset_name", type=str, default="lpm-24")
     parser.add_argument(
-        "--model_config", type=str, default="src/configs/config_train.yaml"
+        "--model_config", type=str, default="src/mol2cap/configs/config_train.yaml"
     )
     parser.add_argument("--output_folder", type=str, default="weights/")
 

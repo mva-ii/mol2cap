@@ -7,9 +7,9 @@ from torch import optim
 from transformers import AutoModel  # type: ignore
 from torchmetrics.text import BLEUScore, ROUGEScore
 
-from src.backbones.graph.momu import MoMu
-from src.backbones.lang.t5 import T5ForMultimodalConditionalGeneration
-from src.backbones.vision.swin import SwinTransformer
+from mol2cap.backbones.graph.momu import MoMu
+from mol2cap.backbones.lang.t5 import T5ForMultimodalConditionalGeneration
+from mol2cap.backbones.vision.swin import SwinTransformer
 
 torch.serialization.add_safe_globals([CfgNode])
 
@@ -19,7 +19,7 @@ class T5MultimodalModel(pl.LightningModule):
         super().__init__()
         self.args = args
         self.bleu_score = BLEUScore()
-        self.rouge_score = ROUGEScore(rouge_keys=["rouge1", "rouge2", "rougeL"])
+        self.rouge_score = ROUGEScore(rouge_keys=("rouge1", "rouge2", "rougeL"))
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         # Initialize multimodal text-based model
         self.t5_model = T5ForMultimodalConditionalGeneration.from_pretrained(

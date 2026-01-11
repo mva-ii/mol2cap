@@ -6,7 +6,7 @@ from torch_geometric.data import Batch
 from torchvision import transforms
 from transformers import AutoTokenizer
 
-from src.backbones.graph.graph_featurizer import GraphFeaturizer
+from mol2cap.backbones.graph.graph_featurizer import GraphFeaturizer
 from t5_multimodal_model import T5MultimodalModel
 
 default_constraints = sf.get_semantic_constraints()

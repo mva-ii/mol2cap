@@ -3,8 +3,8 @@ from pathlib import Path
 import lightning as L
 from transformers import AutoTokenizer  # type: ignore
 
-from src.data.utils import process_graph_to_smiles
-from src.dataset_module import get_dataloaders
+from mol2cap.data.utils import process_graph_to_smiles
+from mol2cap.dataset_module import get_dataloaders
 
 
 class MoleculeDatamodule(L.LightningDataModule):

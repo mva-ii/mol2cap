@@ -1,5 +1,5 @@
 from inference import Inferencer
-from src.utils import set_nested_attr
+from mol2cap.utils import set_nested_attr
 import yaml
 from argparse import Namespace
 import gradio as gr

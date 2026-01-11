@@ -6,7 +6,7 @@ from torch_geometric.data import Dataset
 from torchvision import transforms  # type: ignore
 from transformers import AutoTokenizer, T5Tokenizer  # type: ignore
 
-from src.backbones.graph.graph_featurizer import GraphFeaturizer
+from mol2cap.backbones.graph.graph_featurizer import GraphFeaturizer
 
 
 class MultimodalMoleculeCaptioning(Dataset):

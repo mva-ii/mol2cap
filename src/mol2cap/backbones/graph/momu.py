@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import torch.nn as nn
 from huggingface_hub import PyTorchModelHubMixin
 
-from backbones.graph.momu_gnn import MoMuGNN
+from mol2cap.backbones.graph.momu_gnn import MoMuGNN
 
 
 @dataclass
