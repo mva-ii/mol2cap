@@ -303,7 +303,8 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             graph_features,
             graph_attention_mask,
         )
-        self.log("train_loss", loss, prog_bar=True, logger=True)
+        batch_size = input_ids.size(0)
+        self.log("train_loss", loss, prog_bar=True, logger=True, batch_size=batch_size)
 
         return loss
 
@@ -318,6 +319,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             smiles_features,
             graph_features,
         ) = self.__prepare_inputs(batch)
+        batch_size = input_ids.size(0)
         loss, _ = self(
             input_ids,
             attention_mask,
@@ -328,7 +330,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             graph_features,
             graph_attention_mask,
         )
-        self.log("eval_loss", loss, prog_bar=True, logger=True)
+        self.log("eval_loss", loss, prog_bar=True, logger=True, batch_size=batch_size)
 
         # Generate Predictions with full batch, not just smiles, because generate_captioning calls prepare_inputs and expects a full batch
         preds = self.generate_captioning(batch)
@@ -345,7 +347,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             on_epoch=True,
             prog_bar=True,
             logger=True,
-            batch_size=len(batch["input_ids"]),
+            batch_size=batch_size,
         )
         self.log(
             "val/rouge1",
@@ -353,7 +355,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             on_step=False,
             on_epoch=True,
             logger=True,
-            batch_size=len(batch["input_ids"]),
+            batch_size=batch_size,
         )
         self.log(
             "val/rouge2",
@@ -361,7 +363,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             on_step=False,
             on_epoch=True,
             logger=True,
-            batch_size=len(batch["input_ids"]),
+            batch_size=batch_size,
         )
         self.log(
             "val/rougeL",
@@ -369,7 +371,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             on_step=False,
             on_epoch=True,
             logger=True,
-            batch_size=len(batch["input_ids"]),
+            batch_size=batch_size,
         )
 
     def configure_optimizers(self):
