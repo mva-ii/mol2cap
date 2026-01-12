@@ -70,6 +70,7 @@ def main(args):
         log_model="all",
         project="mol2text-retrieval",
         name=os.path.splitext(os.path.basename(args.model_config))[0],
+        entity="mva-altegrad-challenge",
     )
     lr_monitor = LearningRateMonitor(logging_interval="step")
 
