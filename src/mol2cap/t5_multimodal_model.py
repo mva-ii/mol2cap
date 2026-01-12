@@ -40,6 +40,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
             intermidate_dim=args.multimodal.intermediate_dim,
             fusion_encoder_layers=args.multimodal.fusion_encoder_layers,
             fusion_decoder_layers=args.multimodal.fusion_decoder_layers,
+            _fast_init=False,
         )
         self.t5_model.to(device)
 
