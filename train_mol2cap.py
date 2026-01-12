@@ -5,7 +5,11 @@ import lightning as pl
 import torch
 import yaml
 from lightning.pytorch import seed_everything
-from lightning.pytorch.callbacks import LearningRateMonitor, ModelCheckpoint
+from lightning.pytorch.callbacks import (
+    EarlyStopping,
+    LearningRateMonitor,
+    ModelCheckpoint,
+)
 from lightning.pytorch.loggers import WandbLogger
 from transformers import AutoTokenizer  # type: ignore
 
@@ -44,6 +48,12 @@ def main(args):
         monitor="eval_loss",
         mode="min",
     )
+    early_stopping = EarlyStopping(
+        monitor="eval_loss",
+        patience=5,
+        mode="min",
+        verbose=True,
+    )
 
     wandb_logger = WandbLogger(
         log_model="all",
@@ -53,7 +63,7 @@ def main(args):
     lr_monitor = LearningRateMonitor(logging_interval="step")
 
     trainer = pl.Trainer(
-        callbacks=[on_best_eval_loss_callback, lr_monitor],
+        callbacks=[on_best_eval_loss_callback, early_stopping, lr_monitor],
         max_epochs=args.epochs,
         accelerator="cuda" if args.cuda else "cpu",
         strategy="ddp_find_unused_parameters_true" if args.num_devices > 1 else "auto",
