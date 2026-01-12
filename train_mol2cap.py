@@ -15,12 +15,13 @@ from transformers import AutoTokenizer  # type: ignore
 
 from mol2cap.data.molecule_datamodule import MoleculeDatamodule
 from mol2cap.t5_multimodal_model import T5MultimodalModel
-from mol2cap.utils import set_nested_attr
+from mol2cap.utils import print_model_params, set_nested_attr
 
 
 def main(args):
     seed_everything(42)
     device = torch.device("cuda" if args.cuda else "cpu")
+    print(f"Device: {device}")
     tokenizer = AutoTokenizer.from_pretrained(args.t5.pretrained_model_name_or_path)
     tokenizer.add_tokens(["α", "β", "γ", "<boc>", "<eoc>"])
 
@@ -31,14 +32,20 @@ def main(args):
         num_workers=args.num_workers,
     )
 
+    data_module.prepare_data()
+    data_module.setup()
+
     args.tokenizer = Namespace()
     args.tokenizer.pad_token_id = tokenizer.pad_token_id
-    args.train_size = 31008  # TODO: len(data_module.train_dataset)
+    args.train_size = len(data_module.train_dataset)
+    print(f"Train size: {args.train_size}")
 
     model = T5MultimodalModel(args)
     model.resize_token_embeddings(len(tokenizer))  ## Resize due to adding new tokens
     model.to(device)
     model.tokenizer = tokenizer
+
+    print_model_params(model)
 
     on_best_eval_loss_callback = ModelCheckpoint(
         dirpath=args.output_folder,

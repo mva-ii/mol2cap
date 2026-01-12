@@ -14,6 +14,8 @@ from mol2cap.utils import set_nested_attr
 import app_config
 import kagglehub  # type: ignore
 
+kagglehub.login()
+
 base_line_data_dir = Path(
     kagglehub.competition_download("molecular-graph-captioning")
     / Path("data_baseline")
