@@ -1,4 +1,5 @@
 src/mim
+.vscode
 outputs/
 src/weights
 my_dataset/
