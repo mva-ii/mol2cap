@@ -15,14 +15,26 @@ from transformers import AutoTokenizer  # type: ignore
 
 from mol2cap.data.molecule_datamodule import MoleculeDatamodule
 from mol2cap.t5_multimodal_model import T5MultimodalModel
-from mol2cap.utils import check_service_logins, print_model_params, set_nested_attr
+from mol2cap.utils import print_model_params, set_nested_attr
+from kagglehub.config import get_kaggle_credentials  # type: ignore
+import kagglehub  # type: ignore
+import wandb
 
 
 def main(args):
+    if not get_kaggle_credentials():
+        kagglehub.login()
+    try:
+        kagglehub.whoami()
+    except Exception:
+        print("Kaggle login failed. Please check your credentials.")
+
+    wandb.login()
+
     seed_everything(42)
 
-    # Check service logins before starting training
-    check_service_logins()
+    # # Check service logins before starting training
+    # check_service_logins()
 
     device = torch.device("cuda" if args.cuda else "cpu")
     print(f"Device: {device}")

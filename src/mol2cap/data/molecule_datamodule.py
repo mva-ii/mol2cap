@@ -7,8 +7,6 @@ from transformers import AutoTokenizer  # type: ignore
 from mol2cap.data.dataset_module import get_dataloaders
 from mol2cap.data.utils import process_graph_to_smiles
 
-kagglehub.login()
-
 
 class MoleculeDatamodule(L.LightningDataModule):
     """DataModule for loading molecule captioning datasets."""
