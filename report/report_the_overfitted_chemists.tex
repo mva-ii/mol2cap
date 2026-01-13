@@ -1,0 +1,133 @@
+\documentclass[11pt]{article}
+\usepackage{theme}
+\usepackage{shortcuts}
+
+\title{
+  Kaggle Challenge ALTEGRAD -- MVA 2025/2026 \\[0.5em]
+  \large Kaggle Team Name: \textbf{The Overfitted Chemists}\\[2em]
+}
+
+\author{
+  Firstname Lastname \email{youremail1@mail.com} \\
+  Simon Sassi \email{sassisimon84@mail.com} \\
+  Armand Blin \email{armand.blin@epita.fr}
+}
+
+\begin{document}
+
+% Ensure first page is page 1
+\setcounter{page}{0}
+
+\maketitle
+\thispagestyle{plain}
+
+% ---- Summary table = Table of Contents ----
+\setcounter{tocdepth}{2} % 1 = sections, 2 = subsections
+\tableofcontents
+\thispagestyle{empty}
+
+\newpage
+
+\section{Introduction}
+
+% The Introduction section (indicative length : less than 1 page)
+% should detail the scientific context
+% of the article you chose, as well as the task that you want to
+% solve (especially if you apply it on
+% novel data). The last paragraph of the introduction must contain
+% the following information:
+% • Repartition of work between the two students
+% • Use of available source code or not, percentage of the source
+% code that has been reused, etc.
+% • Use of existing experiments or new experiments (e.g. test of the
+% influence of parameter that
+% was not conducted in the original article, application of the
+% method on a novel task/data set
+% etc.)
+% • Improvement on the original method (e.g. new pre/post processing
+% steps, grid search for
+% optimal parameters etc.
+
+\subsection{Task Overview}
+The primary objective of this project is to develop a model capable
+of translating a molecule’s 2D atomic structure, represented as a
+graph, into a coherent human-readable text caption.
+
+Our dataset includes approximately 33,000 molecule-text pairs
+containing detailed node and edge attributes. Model performance is
+evaluated as a text-generation task using a composite score of BLEU-4
+and a domain-specific BERTScore (using ChemBERTa), ensuring both
+syntactic precision and semantic accuracy.
+
+\section{Method}
+
+% The Method section (indicative length : 1 to 2 pages) should
+% describe the mathematical aspects of the method in a summarized
+% manner. Only the main steps that are useful for understanding
+% should be highlighted. If relevant, some details on implementation
+% can be provided (but only marginally).
+
+\subsection{Evaluation of Preliminary Architectures}
+To fulfill this molecule-to-text retrieval system project, we
+implemented and tested four different models. We explored
+architectures ranging from simple topological baselines to more
+complex multimodal dual-encoders. The provided baseline,
+\textit{MolGNN}, is based on a standard Graph Convolutional Network.
+It uses isotropic convolution layers without atom-specific features
+and relies entirely on the graph connectivity structure to learn
+representations, optimizing a Mean Squared Error loss to align
+molecular and text embeddings.
+
+To address the limitations of standard GCNs, we evaluated a Graph
+Transformer architecture. This model adopts GATv2 layers
+(\textit{Brody et al., 2021}) to introduce dynamic attention,
+allowing the network to weight the importance of specific atomic
+bonds. However, its performance was lower than expected, achieving a
+score of approximately 0.4 on the Kaggle competition.
+
+We then experimented with an improved GAT variant designed to
+mitigate graph isomorphism issues. This model introduces multi-scale
+pooling to capture diverse graph properties, along with random-walk
+positional encodings that provide the network with a coordinate
+system. These encodings enable the model to distinguish structurally
+similar but spatially distinct atoms, leading to an improved score of 0.55.
+
+Next, we moved to a larger architecture based on dual-encoder models
+that align molecular graphs with pre-trained language models. For
+this approach, we used a domain-specific text encoder,
+\textit{ChemBERTa}, which was pre-trained on large-scale chemical
+data to capture molecular syntax better than generic transformers. To
+efficiently handle the increased number of parameters, we applied
+Low-Rank Adaptation (LoRA) during fine-tuning, resulting in a Kaggle
+score of 0.65.
+
+Despite these improvements, we explored a final architecture that
+fundamentally differs from the previous embedding-based approaches.
+We adopted a T5-based model, treating molecule captioning as a direct
+translation task in order to better capture semantic nuances. This
+final model is detailed in the following section.
+
+
+\section{Data}
+% The Data section (indicative length : 1 page) should provide a deep
+% analysis of the data used for experiment. In particular, we are
+% interested here in your capacity to provide relevant and thoughtful
+% feedbacks on the data and to demonstrate that you master some "data
+% diagnosis" tools that have been dealt with in the lectures/tutorials.
+
+\section{Results}
+
+
+% The Result section (indicative length : 1 to 2 pages)
+% \textbf{should display numerical simulations on real time series}
+% (even if the original article was focused on images). If you
+% re-used some existing implementations, it is expected that this
+% section develops new experiments that were not present in the
+% original article. Results should be discussed not only based on
+% quantative scores but also on qualitative aspects. In particular
+% (especially if your article focuses on black box methods), please
+% provide some feedbacks whether the method was adapted to the data
+% or not and whether the hypothesis behind the approach you used were
+% validated or not.
+
+\end{document}
