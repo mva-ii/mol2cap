@@ -1,7 +1,13 @@
 \documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[backend=biber]{biblatex}
 \usepackage{theme}
-\usepackage{shortcuts}
-
+\usepackage[title]{appendix}
+\usepackage{hyperref}
+\usepackage[figurename=Fig.,font=small,labelfont=bf,labelsep=space]{caption}
+\renewcommand{\figureautorefname}{Fig.}
+\addbibresource{report_references.bib}
+\usepackage{bookmark}
 \title{
   Kaggle Challenge ALTEGRAD -- MVA 2025/2026 \\[0.5em]
   \large Kaggle Team Name: \textbf{The Overfitted Chemists}\\[2em]
@@ -107,6 +113,183 @@ We adopted a T5-based model, treating molecule captioning as a direct
 translation task in order to better capture semantic nuances. This
 final model is detailed in the following section.
 
+\subsection{Multimodal T5 model for molecule captioning}
+We experimented with a multimodal architecture based on the hypothesis that
+molecular captioning
+performance could be significantly
+improved by leveraging the complementary nature of different modalities.
+
+We take inspiration from XMolCap \cite{xmolcap}, a
+state-of-the-art model for molecular captioning that integrates
+visual, textual, and graph-based representations of molecules.
+It extracts rich feature representations from three primary
+molecular modalities (image, text, graph) using specialized
+pre-trained encoders.\autoref{fig:xmolcap_architecture} shows the architecture
+of our adapted XMolCap model.
+
+\subsubsection{Encoder-Decoder Backbone: BioT5}
+The backbone of the framework is BioT5, a pre-training
+architecture designed to enhance cross-modal integration by combining
+chemical knowledge with natural language \cite{biot5}. Unlike traditional
+models that rely on SMILES strings, BioT5 utilizes SELFIES.
+
+The architecture is based on the T5 model. The process begins with input
+encoding, where the SELFIES string is tokenized into a sequence $X =
+[x_1, x_2, \dots, x_n]$. These tokens are transformed into vectors
+through an embedding layer:
+\begin{equation}
+  F_X = \text{TextEncoding}(X), \quad F_X \in \mathbb{R}^{n \times E_l}
+\end{equation}
+where $n$ is the input length and $E_l$ is the embedding dimension
+. To handle sequential data, the model incorporates
+relative position embeddings shared across all layers.
+
+The encoder consists of multiple layers of Multi-head
+Self-Attention (MSA) and Feed-Forward Networks (FFN), resulting in a
+contextualized representation $F_{enc}$:
+\begin{equation}
+  F'_{enc} = F_X + \text{MSA}(\text{Norm}(F_X))
+\end{equation}
+\begin{equation}
+  F_{enc} = F'_{enc} + \text{FFN}(\text{Norm}(F'_{enc}))
+\end{equation}
+The decoder then utilizes Cross Encoder-Decoder
+Attention (CEDA) mechanisms to attend to these encoder features
+while generating output tokens one step at a time, relying on
+previously generated tokens to produce the next in the sequence.
+
+\subsubsection{Scientific Textual Encoder: SciBERT}
+For the extraction of features from molecular strings (SMILES), we
+utilize SciBERT \cite{scibert}, a pretrained language model based on the
+BERT architecture but specifically tailored for the
+scientific domain. Unlike standard BERT, SciBERT is trained on
+a large multi-domain corpus of 1.14 million scientific publications
+from Semantic Scholar, 82\% of which are from the biomedical domain.
+
+The architecture consists of a ultilayer bidirectional
+Transformer that utilizes WordPiece tokenization with a
+specialized scientific vocabulary (SCIVOCAB). In our
+framework, the tokenized SMILES string $I_{smiles}$ is processed as:
+\begin{equation}
+  F_{smiles} = \text{TextEncoder}(I_{smiles}), \quad F_{smiles} \in
+  \mathbb{R}^{L_{smiles} \times E_{smiles}}
+\end{equation}
+where $L_{smiles}$ is the sequence length (padded for uniformity) and
+$E_{smiles}$ is the embedding dimension. SciBERT effectively
+captures the sequential and chemical relationships inherent in
+molecular notations due to its unsupervised pretraining on scientific
+nomenclature.
+
+\subsubsection{Visual Structure Encoder: SwinOCSR}
+To extract features from molecular images, we employ
+SwinOCSR\cite{SwinOCSR}, an end-to-end optical chemical structure
+recognition model. Its backbone is a Swin
+Transformer, which utilizes a hierarchical architecture to capture
+both local and global visual patterns.
+
+The Swin Transformer block replaces standard global self-attention
+with Window Multi-head Self-Attention (W-MSA) and
+Shifted Window Multi-head Self-Attention (SW-MSA).
+W-MSA computes attention within local windows to capture fine
+details, while SW-MSA shifts window partitions to enable cross-window
+connections, effectively capturing global structural information. The
+feature extraction from a resized $224 \times 224$ image
+$I_{vision}$ is defined as:
+\begin{equation}
+  F_{vision} = \text{VisualEncoder}(I_{vision}), \quad F_{vision} \in
+  \mathbb{R}^{L_{vision} \times E_{vision}}
+\end{equation}
+where $L_{vision}$ represents the sequence length and $E_{vision}$
+the visual embedding dimension. By using patch merging
+instead of traditional pooling, the model reduces feature map size
+without significant information loss, preserving the integrity of
+chemical bond representations.
+
+\subsubsection{Structural Graph Encoder: GIN-MoMu}
+The structural representation of the molecule is captured via a
+Graph Isomorphism Network (GIN) within the MoMu
+(Molecular Multimodal) framework \cite{gin_momu}. GIN is a powerful graph
+neural network (GNN) that uses a neighborhood aggregation framework
+to achieve high discriminative power in graph classification tasks.
+
+The MoMu framework pretrains this encoder using contrastive
+learning to associate molecular graphs with their corresponding
+natural language descriptions. The pretraining involves an
+InfoNCE loss to maximize the similarity between paired graph
+and text representations in a joint embedding space:
+\begin{equation}
+  \mathcal{L} = -\log \frac{\exp(\text{sim}(z_{G},
+  z_{T})/\tau)}{\sum_{j=1}^{N} \exp(\text{sim}(z_{G}, z_{T,j})/\tau)}
+\end{equation}
+For each molecule, we generate an atom list (nodes) and connection
+matrix (edges). The GIN-MoMu encoder extracts the graph features
+$F_{graph}$ as follows:
+\begin{equation}
+  F_{graph} = \text{GraphEncoder}(I_{nodes}, I_{edges}), \quad
+  F_{graph} \in \mathbb{R}^{L_{nodes} \times E_{graph}}
+\end{equation}
+where $L_{nodes}$ is the number of atoms and $E_{graph}$ is the
+structural embedding dimension. This allows the model to capture
+non-linear structural dependencies that are often lost in sequential
+or visual representations.
+
+\subsubsection{Stacked Multimodal Fusion (SMF)}
+To fully exploit the visual, textual, and structural representations
+of molecules, we utilize the SMF mechanism from XMolCap. This network
+sequentially incorporates features
+extracted from molecular images, SMILES strings, and graph structures
+using cross-modal multi-head attention (CMA). Given
+queries ($Q$) derived from the encoder features and keys/values ($K,
+V$) from the specific modality features, the CMA mechanism is defined as:
+\begin{equation}
+  \text{CMA}(Q, K, V) = \text{concat}(\text{head}_1, \dots, \text{head}_h)W^O
+\end{equation}
+where each head is computed as:
+\begin{equation}
+  \text{head}_i =
+  \text{softmax}\left(\frac{(QW_i^Q)(KW_i^K)^T}{\sqrt{d_{model}/h}}\right)(VW_i^V)
+\end{equation}
+The SMF processes these modalities in a sequential stack.
+Starting with the initial encoder features $F_{enc}$, the flow
+integrates modalities as follows:
+
+Vision Fusion integrates visual features
+$F_{vision}$ from SwinOCSR:
+\begin{equation}
+  F_{fused\_v}, W_{attn\_fused\_v} = \text{VisionFusion}(F_{enc},
+  F_{vision}), Q = F_{enc}, K, V = F_{vision}
+\end{equation}
+Text Fusion integrates SMILES features $F_{smiles}$
+from SciBERT, adding a skip connection to the vision-fused features:
+\begin{equation}
+  F_{fused\_s}, W_{attn\_fused\_s} =
+  \text{TextFusion}(F_{fused\_v}, F_{smiles}) + F_{fused\_v}, Q =
+  F_{fused\_v}, K, V = F_{smiles}
+\end{equation}
+Graph Fusion integrates structural features
+$F_{graph}$ from GIN-MoMu, adding a skip connection to the
+text-fused features:
+\begin{equation}
+  F_{fused\_g}, W_{attn\_fused\_g} =
+  \text{GraphFusion}(F_{fused\_s}, F_{graph}) + F_{fused\_s}, Q =
+  F_{fused\_s}, K, V = F_{graph}
+\end{equation}
+
+To mitigate noise and redundant information, a forget gate
+is applied after these interactions:
+\begin{equation}
+  F_{mask} = \sigma((F_{fused\_g} \oplus F_{enc})W_f)
+\end{equation}
+\begin{equation}
+  F_{fused} = F_{mask} \otimes F_{fused\_g}
+\end{equation}
+Finally, the fused output is added back to the original encoded
+features via a skip connection and normalized: $F_{enc\_final} =
+\text{Norm}(F_{fused}) + F_{enc}$. While vision and text serve as
+augmentations, the graph fusion remains the primary modality
+for explainable analysis of how molecular components influence
+generated captions.
+
 
 \section{Data}
 % The Data section (indicative length : 1 page) should provide a deep
@@ -129,5 +312,19 @@ final model is detailed in the following section.
 % provide some feedbacks whether the method was adapted to the data
 % or not and whether the hypothesis behind the approach you used were
 % validated or not.
+\cite{xmolcap}
+
+\printbibliography
+
+\begin{appendices}
+  \section{Method}
+  \begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/XMolCap_Multimodal-architecture.pdf}
+    \caption{Overview of our multimodal framework based on XMolCap}
+    \label{fig:xmolcap_architecture}
+  \end{figure}
+  \section{Data}
+\end{appendices}
 
 \end{document}
