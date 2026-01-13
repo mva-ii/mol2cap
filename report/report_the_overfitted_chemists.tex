@@ -14,7 +14,7 @@
 }
 
 \author{
-  Firstname Lastname \email{youremail1@mail.com} \\
+  Romain Cargnello \email{romain.cargnello1@gmail.com} \\
   Simon Sassi \email{sassisimon84@mail.com} \\
   Armand Blin \email{armand.blin@epita.fr}
 }
@@ -55,15 +55,130 @@
 % optimal parameters etc.
 
 \subsection{Task Overview}
+
+% TODO: Je mettrai un petit plus de contexte, ex. le contexte
+% scientifique de molt5, biot5, tout ces papiers. Aussi répartition
+% du travail et code réutilisé, cf voir plus haut en commentaire
 The primary objective of this project is to develop a model capable
 of translating a molecule’s 2D atomic structure, represented as a
 graph, into a coherent human-readable text caption.
 
-Our dataset includes approximately 33,000 molecule-text pairs
-containing detailed node and edge attributes. Model performance is
-evaluated as a text-generation task using a composite score of BLEU-4
-and a domain-specific BERTScore (using ChemBERTa), ensuring both
-syntactic precision and semantic accuracy.
+
+% TODO: Je dirai que cette partie là est plutot pour Romain
+
+% Our dataset includes approximately 33,000 molecule-text pairs
+% containing detailed node and edge attributes. Model performance is
+% evaluated as a text-generation task using a composite score of BLEU-4
+% and a domain-specific BERTScore (using ChemBERTa), ensuring both
+% syntactic precision and semantic accuracy.
+
+\section{Data}
+% The Data section (indicative length : 1 page) should provide a deep
+% analysis of the data used for experiment. In particular, we are
+% interested here in your capacity to provide relevant and thoughtful
+% feedbacks on the data and to demonstrate that you master some "data
+% diagnosis" tools that have been dealt with in the lectures/tutorials.
+
+The used dataset is Chebi-20 \cite{edwards2021text2mol}, a benchmark
+dataset composed of 33,010 molecule-text pairs for cross-modal
+molecular learning. It is specifically designed to bridge the gap
+between chemical structures and natural language.
+\autoref{fig:molecule_visualization} shows the representation and
+description of the first molecule of the dataset.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figures/molecule_visualization.pdf}
+  \caption{Description and graph representation of the first molecule
+    of the dataset. The bond type is indexed by its color, as indicated
+  in the legend.}
+  \label{fig:molecule_visualization}
+\end{figure}
+
+\subsection{Former data representation}
+
+The data is organized as a collection of PyTorch Geometric (PyG)
+\cite{fey2019fastgraphrepresentationlearning} Data objects, where
+each sample is encapsulated in a single
+\texttt{torch\_geometric.data.Data} object containing the key
+attributes detailed in \autoref{tab:pyg_attributes}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{l|l}
+    \hline
+    \textbf{Attribute} & \textbf{Description} \\
+    \hline
+    \texttt{data.x} & Node (atom) feature tensor \\
+    \texttt{data.edge\_index} & Graph connectivity (bond) indices in
+    coordinate format \\
+    \texttt{data.edge\_attr} & Edge (bond) feature tensor \\
+    \texttt{data.id} & Unique molecule identifier (used for
+    alignment/submission) \\
+    \texttt{data.description} & Ground-truth caption (omitted for the
+    test set) \\
+    \hline
+  \end{tabular}
+  \caption{Attributes of the PyG Data objects in the dataset}
+  \label{tab:pyg_attributes}
+\end{table}
+
+From a graphical point of view, each molecule is represented as a
+graph $G = (V, E)$ containing the following attributes: (i)
+\textbf{Node Features}: A tensor representing atoms attributes (ii)
+\textbf{Connectivity}: A coordinate format tensor defining the
+chemical bonds between atoms (iii) \textbf{Edge Features}: A tensor
+encoding bond types. Each atom is represented using 9 attributes as
+described in \autoref{tab:atom_features}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{l|l}
+    \hline
+    \textbf{Feature Name} & \textbf{Description} \\ \hline
+    Atomic Number & Index identifying the element (0–118) \\
+    Chirality & Chirality tag index (e.g., CHI\_TETRAHEDRAL\_CW) \\
+    Degree & Number of bonded neighbors (0–10) \\
+    Formal Charge & Integer charge value (-5 to +6) \\
+    Num Hydrogens & Count of attached hydrogen atoms (0–8) \\
+    Radical Electrons & Count of radical electrons (0–4) \\
+    Hybridization & Orbital hybridization (S, SP, SP2, SP3, etc.) \\
+    Is Aromatic & Boolean flag for aromaticity \\
+    Is In Ring & Boolean flag for ring membership \\ \hline
+  \end{tabular}
+  \caption{Atom (Node) Features in the dataset}
+  \label{tab:atom_features}
+\end{table}
+
+\subsection{Data transformation}
+
+In addition to the graph representation, the XMolCap framework
+\cite{xmolcap} uses three alternative molecular representations:
+\begin{itemize}
+  \item SMILES (Simplified Molecular Input Line Entry System): A
+    linear string notation that encodes the molecular structure using
+    ASCII characters, representing atoms and bonds sequentially
+  \item SELFIES (Self-Referencing Embedded Strings)
+    \cite{Krenn_2020}: A robust string representation designed to be
+    100\% valid, overcoming the syntactic fragility of SMILES by
+    ensuring that every generated string corresponds to a valid molecular graph
+  \item 2D Molecular Images: Visual renderings of the chemical
+    structure generated via RDKit, capturing the spatial arrangement
+    and connectivity of atoms in a standard diagrammatic format
+\end{itemize}
+
+SMILES and 2D Molecular Images are computed by transforming the PyG
+data into RDKIT \cite{rdkit} molecules, and SELFIES are computed
+using the SMILES representation.
+
+To establish a consistent evaluation protocol, we allocate 1,000
+samples ($\approx 3\%$) to both the validation and test sets.
+Consequently, the training set retains the vast majority of the data,
+consisting of more than 31,000 samples ($\approx 94\%$). This
+distribution deviates from classical splitting ratios (e.g.,
+80/10/10) in order to maximize the training data available,
+compensating for the dataset's relatively limited size in the context
+of generative modeling.
 
 \section{Method}
 
@@ -86,7 +201,8 @@ molecular and text embeddings.
 
 To address the limitations of standard GCNs, we evaluated a Graph
 Transformer architecture. This model adopts GATv2 layers
-(\textit{Brody et al., 2021}) to introduce dynamic attention,
+(\textit{Brody et al., 2021}) to introduce dynamic attention, %TODO:
+% quote it properly
 allowing the network to weight the importance of specific atomic
 bonds. However, its performance was lower than expected, achieving a
 score of approximately 0.4 on the Kaggle competition.
@@ -112,6 +228,7 @@ fundamentally differs from the previous embedding-based approaches.
 We adopted a T5-based model, treating molecule captioning as a direct
 translation task in order to better capture semantic nuances. This
 final model is detailed in the following section.
+
 
 \subsection{Multimodal T5 model for molecule captioning}
 We experimented with a multimodal architecture based on the hypothesis that
@@ -291,13 +408,6 @@ for explainable analysis of how molecular components influence
 generated captions.
 
 
-\section{Data}
-% The Data section (indicative length : 1 page) should provide a deep
-% analysis of the data used for experiment. In particular, we are
-% interested here in your capacity to provide relevant and thoughtful
-% feedbacks on the data and to demonstrate that you master some "data
-% diagnosis" tools that have been dealt with in the lectures/tutorials.
-
 \section{Results}
 
 
@@ -312,11 +422,12 @@ generated captions.
 % provide some feedbacks whether the method was adapted to the data
 % or not and whether the hypothesis behind the approach you used were
 % validated or not.
-\cite{xmolcap}
+
 
 \printbibliography
 
 \begin{appendices}
+  \section{Data}
   \section{Method}
   \begin{figure}
     \centering
@@ -324,7 +435,8 @@ generated captions.
     \caption{Overview of our multimodal framework based on XMolCap}
     \label{fig:xmolcap_architecture}
   \end{figure}
-  \section{Data}
+  \section{Results}
 \end{appendices}
+
 
 \end{document}
