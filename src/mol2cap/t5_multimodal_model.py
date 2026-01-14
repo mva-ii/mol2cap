@@ -332,7 +332,8 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
         )
         self.log("eval_loss", loss, prog_bar=True, logger=True, batch_size=batch_size)
 
-        # Generate Predictions with full batch, not just smiles, because generate_captioning calls prepare_inputs and expects a full batch
+        # Generate Predictions with full batch, not just smiles,
+        #  because generate_captioning calls prepare_inputs and expects a full batch
         preds = self.generate_captioning(batch)
         targets = batch["caption"]
 
@@ -343,7 +344,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
         self.log(
             "val/bleu4",
             batch_bleu,
-            on_step=False,
+            on_step=True,
             on_epoch=True,
             prog_bar=True,
             logger=True,
@@ -352,7 +353,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
         self.log(
             "val/rouge1",
             rouge_scores["rouge1_fmeasure"],
-            on_step=False,
+            on_step=True,
             on_epoch=True,
             logger=True,
             batch_size=batch_size,
@@ -360,7 +361,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
         self.log(
             "val/rouge2",
             rouge_scores["rouge2_fmeasure"],
-            on_step=False,
+            on_step=True,
             on_epoch=True,
             logger=True,
             batch_size=batch_size,
@@ -368,7 +369,7 @@ class T5MultimodalModel(pl.LightningModule, PyTorchModelHubMixin):
         self.log(
             "val/rougeL",
             rouge_scores["rougeL_fmeasure"],
-            on_step=False,
+            on_step=True,
             on_epoch=True,
             logger=True,
             batch_size=batch_size,
