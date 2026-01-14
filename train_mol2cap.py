@@ -66,7 +66,7 @@ def main(args):
     on_best_eval_loss_callback = ModelCheckpoint(
         dirpath=args.output_folder,
         filename="ckpt_{epoch}_{eval_loss}",
-        save_top_k=20,
+        save_top_k=2,
         verbose=True,
         monitor="eval_loss",
         mode="min",

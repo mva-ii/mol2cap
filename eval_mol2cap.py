@@ -13,8 +13,10 @@ from inference import Inferencer
 from mol2cap.utils import set_nested_attr
 import app_config
 import kagglehub  # type: ignore
+from kagglehub.config import get_kaggle_credentials  # type: ignore
 
-kagglehub.login()
+if not get_kaggle_credentials():
+    kagglehub.login()
 
 base_line_data_dir = Path(
     kagglehub.competition_download("molecular-graph-captioning")
