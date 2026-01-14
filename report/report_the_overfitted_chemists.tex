@@ -8,6 +8,13 @@
 \renewcommand{\figureautorefname}{Fig.}
 \addbibresource{report_references.bib}
 \usepackage{bookmark}
+\usepackage{booktabs}   % For professional horizontal rules
+\usepackage{tabularx}   % For auto-adjusting column widths
+\usepackage{seqsplit}   % To split long strings like SMILES/SELFIES
+% automatically
+\usepackage{graphicx}   % For images
+\usepackage{array}      % For better vertical alignment
+
 \title{
   Kaggle Challenge ALTEGRAD -- MVA 2025/2026 \\[0.5em]
   \large Kaggle Team Name: \textbf{The Overfitted Chemists}\\[2em]
@@ -63,7 +70,6 @@ The primary objective of this project is to develop a model capable
 of translating a molecule’s 2D atomic structure, represented as a
 graph, into a coherent human-readable text caption.
 
-
 % TODO: Je dirai que cette partie là est plutot pour Romain
 
 % Our dataset includes approximately 33,000 molecule-text pairs
@@ -79,6 +85,11 @@ graph, into a coherent human-readable text caption.
 % feedbacks on the data and to demonstrate that you master some "data
 % diagnosis" tools that have been dealt with in the lectures/tutorials.
 
+%TODO: parler des isotopes, pourquoi il y a des graphes dupliqués,
+% pourquoi la fonction from_rdmol ne marche pas.
+% TODO: faire un plot 3d d'une molécule avec une caption son draw et
+% son smile et son selfies
+
 The used dataset is Chebi-20 \cite{edwards2021text2mol}, a benchmark
 dataset composed of 33,010 molecule-text pairs for cross-modal
 molecular learning. It is specifically designed to bridge the gap
@@ -86,42 +97,22 @@ between chemical structures and natural language.
 \autoref{fig:molecule_visualization} shows the representation and
 description of the first molecule of the dataset.
 
-\begin{figure}[!ht]
-  \centering
-  \includegraphics[width=0.5\linewidth]{figures/molecule_visualization.pdf}
-  \caption{Description and graph representation of the first molecule
-    of the dataset. The bond type is indexed by its color, as indicated
-  in the legend.}
-  \label{fig:molecule_visualization}
-\end{figure}
+To establish a consistent evaluation protocol, we allocate 1,000
+samples ($\approx 3\%$) to both the validation and test sets.
+Consequently, the training set retains the vast majority of the data,
+consisting of more than 31,000 samples ($\approx 94\%$). This
+distribution deviates from classical splitting ratios (e.g.,
+80/10/10) in order to maximize the training data available,
+compensating for the dataset's relatively limited size in the context
+of generative modeling.
 
 \subsection{Former data representation}
 
-The data is organized as a collection of PyTorch Geometric (PyG)
+Each dataset is organized as a collection of PyTorch Geometric (PyG)
 \cite{fey2019fastgraphrepresentationlearning} Data objects, where
 each sample is encapsulated in a single
 \texttt{torch\_geometric.data.Data} object containing the key
 attributes detailed in \autoref{tab:pyg_attributes}
-
-\begin{table}[h]
-  \centering
-  \begin{tabular}{l|l}
-    \hline
-    \textbf{Attribute} & \textbf{Description} \\
-    \hline
-    \texttt{data.x} & Node (atom) feature tensor \\
-    \texttt{data.edge\_index} & Graph connectivity (bond) indices in
-    coordinate format \\
-    \texttt{data.edge\_attr} & Edge (bond) feature tensor \\
-    \texttt{data.id} & Unique molecule identifier (used for
-    alignment/submission) \\
-    \texttt{data.description} & Ground-truth caption (omitted for the
-    test set) \\
-    \hline
-  \end{tabular}
-  \caption{Attributes of the PyG Data objects in the dataset}
-  \label{tab:pyg_attributes}
-\end{table}
 
 From a graphical point of view, each molecule is represented as a
 graph $G = (V, E)$ containing the following attributes: (i)
@@ -130,25 +121,6 @@ graph $G = (V, E)$ containing the following attributes: (i)
 chemical bonds between atoms (iii) \textbf{Edge Features}: A tensor
 encoding bond types. Each atom is represented using 9 attributes as
 described in \autoref{tab:atom_features}
-
-\begin{table}[h]
-  \centering
-  \begin{tabular}{l|l}
-    \hline
-    \textbf{Feature Name} & \textbf{Description} \\ \hline
-    Atomic Number & Index identifying the element (0–118) \\
-    Chirality & Chirality tag index (e.g., CHI\_TETRAHEDRAL\_CW) \\
-    Degree & Number of bonded neighbors (0–10) \\
-    Formal Charge & Integer charge value (-5 to +6) \\
-    Num Hydrogens & Count of attached hydrogen atoms (0–8) \\
-    Radical Electrons & Count of radical electrons (0–4) \\
-    Hybridization & Orbital hybridization (S, SP, SP2, SP3, etc.) \\
-    Is Aromatic & Boolean flag for aromaticity \\
-    Is In Ring & Boolean flag for ring membership \\ \hline
-  \end{tabular}
-  \caption{Atom (Node) Features in the dataset}
-  \label{tab:atom_features}
-\end{table}
 
 \subsection{Data transformation}
 
@@ -169,16 +141,26 @@ In addition to the graph representation, the XMolCap framework
 
 SMILES and 2D Molecular Images are computed by transforming the PyG
 data into RDKIT \cite{rdkit} molecules, and SELFIES are computed
-using the SMILES representation.
+using the SMILES representation. These three alternative molecular
+representations are shown in \autoref{tab:molecule_data}.
 
-To establish a consistent evaluation protocol, we allocate 1,000
-samples ($\approx 3\%$) to both the validation and test sets.
-Consequently, the training set retains the vast majority of the data,
-consisting of more than 31,000 samples ($\approx 94\%$). This
-distribution deviates from classical splitting ratios (e.g.,
-80/10/10) in order to maximize the training data available,
-compensating for the dataset's relatively limited size in the context
-of generative modeling.
+\subsection{Isotopic Loss and Graph Duplication}
+
+A specific limitation of the current graph featurization lies in the
+handling of chemical isotopes. As detailed in
+\autoref{tab:atom_features}, the node feature extraction focuses on
+electronic and topological properties (e.g., atomic number, charge,
+hybridization) but excludes atomic mass or isotopic indicators.
+Consequently, distinct molecules differing only by isotopic
+composition are mapped to identical graph representations. This
+results in input duplication within the graph domain, where multiple
+unique dataset entries (distinct IDs) share the exact same
+\texttt{torch\_geometric} Data object. While the input graphs are
+mathematically identical, their target descriptions may differ
+slightly (e.g., specifying "labeled"), introducing a one-to-many
+mapping challenge for the model. This concerns 62 samples in the
+training set, 2 in the validation set and O in test set. This could
+also concern molecules in different sets.
 
 \section{Method}
 
@@ -228,7 +210,6 @@ fundamentally differs from the previous embedding-based approaches.
 We adopted a T5-based model, treating molecule captioning as a direct
 translation task in order to better capture semantic nuances. This
 final model is detailed in the following section.
-
 
 \subsection{Multimodal T5 model for molecule captioning}
 We experimented with a multimodal architecture based on the hypothesis that
@@ -407,10 +388,56 @@ augmentations, the graph fusion remains the primary modality
 for explainable analysis of how molecular components influence
 generated captions.
 
-
 \section{Results}
 
+\subsection{A note on reproducibility and training, our reproducable pipeline}
+% difficulties
+% downloading pretrained weights
+% fixing versions of dependencies
+\subsection{It overfits ! Training on a non contaminated base model}
+% GPUs, learning rates, training scenarios, number of parameters
+\subsection{Evaluation}
+\subsubsection{Metrics}
+Evaluation is a crucial part of our Molecular Graph Captioning model.
+Based on the Kaggle submission scoring and standard practices for
+graph-to-text tasks, we chose to use BLEU-4 and ROUGE as our primary
+metrics. These allow us to measure both how accurate our chemical
+descriptions are and how complete they are compared to the ground truth.
 
+BLEU-4 measures precision: how much of our generated text correctly
+matches the reference. It specifically checks for matching sequences
+of four words (4-grams).
+
+$$
+\text{BLEU} = \text{BP} \cdot \exp \left( \sum_{n=1}^{4} w_n \log p_n \right)
+$$
+
+\begin{itemize}
+  \item $BP$: Brevity Penalty (prevents overly short outputs).
+  \item $p_n$: Precision of n-gram matches.
+  \item $w_n$: Weight for each n-gram size.
+\end{itemize}
+
+ROUGE measures recall: how much of the reference text was
+successfully captured by our model. This is critical for ensuring no
+key molecular features (like functional groups or bond types) are omitted.
+
+$$
+\text{ROUGE-N} = \frac{\sum
+\text{Count}_{\text{match}}(\text{gram}_n)}{\sum
+\text{Count}_{\text{total}}(\text{gram}_n)}
+$$
+
+\begin{itemize}
+  \item \textbf{Numerator}: Matching n-grams between output and reference.
+  \item \textbf{Denominator}: Total n-grams in the \textbf{reference} text.
+\end{itemize}
+
+Together, BLEU ensures our generated words are correct, while ROUGE
+ensures we haven't left out important information.
+
+\subsubsection{Summary}
+\subsection{Limitations}
 % The Result section (indicative length : 1 to 2 pages)
 % \textbf{should display numerical simulations on real time series}
 % (even if the original article was focused on images). If you
@@ -423,11 +450,97 @@ generated captions.
 % or not and whether the hypothesis behind the approach you used were
 % validated or not.
 
-
+\newpage
 \printbibliography
 
+\newpage
 \begin{appendices}
   \section{Data}
+
+  \begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/molecule_visualization.pdf}
+    \caption{Description and graph representation of the first
+      molecule of the dataset. The bond type is indexed by its color,
+    as indicated in the legend.}
+    \label{fig:molecule_visualization}
+  \end{figure}
+
+  \begin{table}[h]
+    \centering
+    \begin{tabular}{l|l}
+      \hline
+      \textbf{Attribute} & \textbf{Description} \\
+      \hline
+      \texttt{data.x} & Node (atom) feature tensor \\
+      \texttt{data.edge\_index} & Graph connectivity (bond) indices
+      in coordinate format \\
+      \texttt{data.edge\_attr} & Edge (bond) feature tensor \\
+      \texttt{data.id} & Unique molecule identifier (used for
+      alignment/submission) \\
+      \texttt{data.description} & Ground-truth caption (omitted for
+      the test set) \\
+      \hline
+    \end{tabular}
+    \caption{Attributes of the PyG Data objects in the dataset}
+    \label{tab:pyg_attributes}
+  \end{table}
+
+  \begin{table}[h]
+    \centering
+    \begin{tabular}{l|l}
+      \hline
+      \textbf{Feature Name} & \textbf{Description} \\ \hline
+      Atomic Number & Index identifying the element (0–118) \\
+      Chirality & Chirality tag index (e.g., CHI\_TETRAHEDRAL\_CW) \\
+      Degree & Number of bonded neighbors (0–10) \\
+      Formal Charge & Integer charge value (-5 to +6) \\
+      Num Hydrogens & Count of attached hydrogen atoms (0–8) \\
+      Radical Electrons & Count of radical electrons (0–4) \\
+      Hybridization & Orbital hybridization (S, SP, SP2, SP3, etc.) \\
+      Is Aromatic & Boolean flag for aromaticity \\
+      Is In Ring & Boolean flag for ring membership \\ \hline
+    \end{tabular}
+    \caption{Atom (Node) Features in the dataset}
+    \label{tab:atom_features}
+  \end{table}
+
+  \begin{table}[!ht]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    % Changed 'l' to 'p' if you want specific width, but 'l' works with valign=t
+    \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}X @{}}
+      \toprule
+
+      \textbf{SMILES} &
+      \texttt{\seqsplit{NC1NCNC2C1NCN2C1OC(CO[PH](O)(O)O[PH](O)(O)OC2OC(CO)C(O)C2O)C(O)C1O[PH](O)(O)O}}
+      \\
+      \addlinespace
+
+      \textbf{SELFIES} &
+      \texttt{\seqsplit{[N][C][N][C][N][C][C][Ring1][=Branch1][N][C][N][Ring1][Branch1][C][O][C][Branch2][Ring2][C][C][O][PH1]}}
+      \\
+      \addlinespace
+
+      % valign=t aligns the image top with the text baseline
+      \textbf{2D Image} & \includegraphics[height=5cm,
+      keepaspectratio, valign=t]{figures/RDKIT_image.png} \\
+
+      \bottomrule
+    \end{tabularx}
+    \caption{Multi-modal representation of the molecule of
+    \autoref{fig:molecule_visualization}}
+    \label{tab:molecule_data}
+  \end{table}
+
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.4\linewidth]{figures/molecule_3D.png}
+    \caption{3D representation of the molecule of
+    \autoref{fig:molecule_visualization}}
+    \label{fig:my_label}
+  \end{figure}
+
   \section{Method}
   \begin{figure}
     \centering
@@ -437,6 +550,5 @@ generated captions.
   \end{figure}
   \section{Results}
 \end{appendices}
-
 
 \end{document}
