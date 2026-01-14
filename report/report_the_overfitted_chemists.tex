@@ -5,6 +5,7 @@
 \usepackage[title]{appendix}
 \usepackage{hyperref}
 \usepackage[figurename=Fig.,font=small,labelfont=bf,labelsep=space]{caption}
+\usepackage{subcaption}
 \renewcommand{\figureautorefname}{Fig.}
 \addbibresource{report_references.bib}
 \usepackage{bookmark}
@@ -399,13 +400,38 @@ generated captions.
 
 \section{Results}
 
-\subsection{A note on reproducibility and training, our reproducable pipeline}
-
-% TODO : Simon
-
+\subsection{A note on reproducibility and training, our reproducible pipeline}
+% ligthning, wandb, hugging face weights
+% reproducibility enabled in Pytorch
+% deterministics seeds
 % difficulties
 % downloading pretrained weights
 % fixing versions of dependencies
+We use PyTorch Lightning which  be seen as a PyTorch wrapper that helps to
+organize and design reproducible ML projects. It implements for
+instance a Trainer class
+that does all the training logic
+based on methods you can implement in the module class. It has also
+native logging, callbacks for
+batch\_end or test\_end stages that avoid to mix everything together.
+Additionally, it is made to be
+cross-platform so we didn't have to adapt the code to run on GPU or CPU.
+
+We use WandB for monitoring and saving checkpoints, which is a standard
+of ML experiment tracking.
+
+We train on a NVIDIA A100 GPU on the cloud for two days. We use AdamW
+with a learning rate of 1e-4, a batch size of 8 and enable deterministic
+training in Lightning Trainer with a fixed seed.
+
+The pre-trained weights of the different modalities models were
+uploaded to hugging face and are automatically downloaded when
+initializing the model.
+We froze the dependencies versions with a uv.lock file. We had
+several difficulties to download the pre-trained weights of GIN-MoMu
+because they were hosted on a Chinese website that was not
+available from Europe.
+
 \subsection{It overfits ! Training on a non contaminated base model} % ARMAND
 % GPUs, learning rates, training scenarios, number of parameters
 % SOTAs models already learned on CheBi-20
@@ -417,7 +443,7 @@ generated captions.
 
 \subsection{Evaluation}
 \subsubsection{Metrics}
-Evaluation is a crucial part of our Molecular Graph Captioning model.
+
 Based on the Kaggle submission scoring and standard practices for
 graph-to-text tasks, we chose to use BLEU-4 and ROUGE as our primary
 metrics. These allow us to measure both how accurate our chemical
@@ -453,9 +479,31 @@ $$
 Together, BLEU ensures our generated words are correct, while ROUGE
 ensures we haven't left out important information.
 
-\subsubsection{Summary}
+\subsubsection{Score on the validation set}
 
-% TODO : Simon
+The inference was performed on the validation set of the Kaggle challenge to
+compute standard
+natural language generation BLEU and ROUGE
+scores.
+
+As illustrated in Figure \ref{fig:training_metrics}, the evaluation
+loss shows a consistent decrease over the course of the training
+epochs. This steady decline indicates that the
+model effectively minimized the discrepancy between the generated
+descriptions and the ground-truth molecular annotations.
+Simultaneously, we observed a progressive increase in the validation
+metrics.
+
+The performance of our model is summarized in
+\autoref{tab:validation_results}. We were able to reproduce the same
+scores as \cite{xmolcap}.
+
+The ROUGE-1 score of 67.8 and ROUGE-2 score of 53.9 suggest strong
+content coverage and semantic alignment with the reference captions.
+This performance may be attributed to the SMF module, which
+allows the model to enrich feature representations by sequentially
+incorporating vision, text, and graph fusions.
+
 \subsection{Limitations and Conclusion}
 % The Result section (indicative length : 1 to 2 pages)
 % \textbf{should display numerical simulations on real time series}
@@ -490,7 +538,10 @@ excessive model size. Despite utilizing LoRA, the massive parameter
 count led to inefficient training characterized by long epochs and
 slow convergence. The computational cost of processing image, text,
 and graph modalities simultaneously makes this approach limited for
-an academic student project.
+an academic student project. To further validate
+the contribution of each modality, we could have conducted ablation
+studies by removing one modality at a time and observing the impact
+on performance.
 
 \newpage
 \printbibliography
@@ -559,7 +610,8 @@ an academic student project.
       with relative atomic mass 56.935399, 2.1 atom percent natural
       abundance and nuclear spin 1/2. \\ \hline
     \end{tabular}
-    \caption{Isotopes differ but produce the same graph output.
+    \caption{Isotopes differ but produce the same graph output in the
+      challenge dataset.
       Sample from validation dataset of the challenge, recovered
     isotope from PubChem database.}
     \label{tab:isotope_example}
@@ -609,6 +661,53 @@ an academic student project.
     \label{fig:xmolcap_architecture}
   \end{figure}
   \section{Results}
+  \begin{table}[h]
+    \centering
+    \input{figures/overfitted_model_metrics.tex}
+    \caption{Evaluation metrics of an overfitted T5 Multimodal
+      model on the challenge validation dataset (random sampling of
+      n=20). The checkpoint downloaded from the
+      web has already learned on the Chebi-20 dataset, and the fold used
+      was not the same as the one used in the challenge, thus leading
+    to overfitting and very good results on the Kaggle challenge.}
+    \label{tab:overfitted_model_metrics}
+  \end{table}
+
+  \begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{figures/eval_loss_wandb.pdf}
+      \caption{Loss decreasing over epochs}
+      \label{fig:eval_loss_wandb}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{figures/val_rouge1_step_wandb.pdf}
+      \caption{ROUGE-1 validation metrics increasing}
+      \label{fig:val_rouge1_step_wandb}
+    \end{subfigure}
+    \caption{\centering Training metrics for the T5 Multimodal model. All our
+      metrics are exported from WandB
+    \url{https://api.wandb.ai/links/mva-altegrad-challenge/6pr6uner}}
+    \label{fig:training_metrics}
+  \end{figure}
+
+  \begin{table}[h]
+    \centering
+    \begin{tabular}{lcccc}
+      \toprule
+      \textbf{Model}  & \textbf{BLEU-4} &
+      \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} \\
+      \midrule
+      Our model & 53.0 & 67.8 & 53.9 & 61.0 \\
+      \bottomrule
+    \end{tabular}
+    \caption{Evaluation metrics of our T5 Multimodal
+    model on the challenge validation set.}
+    \label{tab:validation_results}
+  \end{table}
 \end{appendices}
 
 \end{document}
