@@ -4,7 +4,6 @@
 \usepackage{theme}
 \usepackage[title]{appendix}
 \usepackage{hyperref}
-\usepackage{listings}
 \usepackage[figurename=Fig.,font=small,labelfont=bf,labelsep=space]{caption}
 \renewcommand{\figureautorefname}{Fig.}
 \addbibresource{report_references.bib}
@@ -61,8 +60,17 @@
 % • Improvement on the original method (e.g. new pre/post processing
 % steps, grid search for
 % optimal parameters etc.
+% Bilbiographie
+
+% **Repartition:**
+% Both : State of the art
+% Armand : Code + training
+% Romain: Dataset + data
+% Simon : Code + training
 
 \subsection{Task Overview}
+
+% TODO : Armand
 
 % TODO: Je mettrai un petit plus de contexte, ex. le contexte
 % scientifique de molt5, biot5, tout ces papiers. Aussi répartition
@@ -145,23 +153,23 @@ data into RDKIT \cite{rdkit} molecules, and SELFIES are computed
 using the SMILES representation. These three alternative molecular
 representations are shown in \autoref{tab:molecule_data}.
 
-\subsection{Isotopic Loss and Graph Duplication}
+\subsection{Isotopic loss and graph duplication}
 
 A specific limitation of the current graph featurization lies in the
 handling of chemical isotopes. As detailed in
-\autoref{tab:atom_features}, the node feature extraction focuses on
-electronic and topological properties (e.g., atomic number, charge,
-hybridization) but excludes atomic mass or isotopic indicators.
-Consequently, distinct molecules differing only by isotopic
-composition are mapped to identical graph representations. This
-results in input duplication within the graph domain, where multiple
-unique dataset entries (distinct IDs) share the exact same
-\texttt{torch\_geometric} Data object. While the input graphs are
-mathematically identical, their target descriptions may differ
-slightly (e.g., specifying "labeled"), introducing a one-to-many
-mapping challenge for the model. This concerns 62 samples in the
-training set, 2 in the validation set and O in test set. This could
-also concern molecules in different sets.
+\autoref{tab:atom_features} and \autoref{tab:isotope_example}, the
+node feature extraction focuses on electronic and topological
+properties (e.g., atomic number, charge, hybridization) but excludes
+atomic mass or isotopic indicators. Consequently, distinct molecules
+differing only by isotopic composition are mapped to identical graph
+representations. This results in input duplication within the graph
+domain, where multiple unique dataset entries (distinct IDs) share
+the exact same \texttt{torch\_geometric} Data object. While the input
+graphs are mathematically identical, their target descriptions may
+differ slightly (e.g., specifying "labeled"), introducing a
+one-to-many mapping challenge for the model. This concerns 62 samples
+in the training set, 2 in the validation set and O in test set. This
+could also concern molecules in different sets.
 
 \section{Method}
 
@@ -171,6 +179,7 @@ also concern molecules in different sets.
 % should be highlighted. If relevant, some details on implementation
 % can be provided (but only marginally).
 
+% TODO :
 \subsection{Evaluation of Preliminary Architectures}
 To fulfill this molecule-to-text retrieval system project, we
 implemented and tested four different models. We explored
@@ -184,18 +193,17 @@ molecular and text embeddings.
 
 To address the limitations of standard GCNs, we evaluated a Graph
 Transformer architecture. This model adopts GATv2 layers
-(\textit{Brody et al., 2021}) to introduce dynamic attention, %TODO:
-% quote it properly
+\cite{brody2021attentive_gat} to introduce dynamic attention,
 allowing the network to weight the importance of specific atomic
 bonds. However, its performance was lower than expected, achieving a
-score of approximately 0.4 on the Kaggle competition.
+score of approximately $0.4$ on the Kaggle competition.
 
 We then experimented with an improved GAT variant designed to
 mitigate graph isomorphism issues. This model introduces multi-scale
 pooling to capture diverse graph properties, along with random-walk
 positional encodings that provide the network with a coordinate
 system. These encodings enable the model to distinguish structurally
-similar but spatially distinct atoms, leading to an improved score of 0.55.
+similar but spatially distinct atoms, leading to an improved score of $0.6$.
 
 Next, we moved to a larger architecture based on dual-encoder models
 that align molecular graphs with pre-trained language models. For
@@ -204,7 +212,7 @@ this approach, we used a domain-specific text encoder,
 data to capture molecular syntax better than generic transformers. To
 efficiently handle the increased number of parameters, we applied
 Low-Rank Adaptation (LoRA) during fine-tuning, resulting in a Kaggle
-score of 0.65.
+score of $0.65$.
 
 Despite these improvements, we explored a final architecture that
 fundamentally differs from the previous embedding-based approaches.
@@ -392,11 +400,21 @@ generated captions.
 \section{Results}
 
 \subsection{A note on reproducibility and training, our reproducable pipeline}
+
+% TODO : Simon
+
 % difficulties
 % downloading pretrained weights
 % fixing versions of dependencies
-\subsection{It overfits ! Training on a non contaminated base model}
+\subsection{It overfits ! Training on a non contaminated base model} % ARMAND
 % GPUs, learning rates, training scenarios, number of parameters
+% SOTAs models already learned on CheBi-20
+% we had to train from almost scratch to avoid overfitting on the
+% dataset because weights of open source model are using on chebi-20
+% Citer les SOTA benchmark en disant que les scores ne dépassent pas
+% 0.6 blue score.
+% On s'étonne des resultats sur le Kaggle.
+
 \subsection{Evaluation}
 \subsubsection{Metrics}
 Evaluation is a crucial part of our Molecular Graph Captioning model.
@@ -422,13 +440,11 @@ $$
 ROUGE measures recall: how much of the reference text was
 successfully captured by our model. This is critical for ensuring no
 key molecular features (like functional groups or bond types) are omitted.
-
 $$
 \text{ROUGE-N} = \frac{\sum
 \text{Count}_{\text{match}}(\text{gram}_n)}{\sum
 \text{Count}_{\text{total}}(\text{gram}_n)}
 $$
-
 \begin{itemize}
   \item \textbf{Numerator}: Matching n-grams between output and reference.
   \item \textbf{Denominator}: Total n-grams in the \textbf{reference} text.
@@ -438,7 +454,9 @@ Together, BLEU ensures our generated words are correct, while ROUGE
 ensures we haven't left out important information.
 
 \subsubsection{Summary}
-\subsection{Limitations}
+
+% TODO : Simon
+\subsection{Limitations and Conclusion}
 % The Result section (indicative length : 1 to 2 pages)
 % \textbf{should display numerical simulations on real time series}
 % (even if the original article was focused on images). If you
@@ -450,6 +468,29 @@ ensures we haven't left out important information.
 % provide some feedbacks whether the method was adapted to the data
 % or not and whether the hypothesis behind the approach you used were
 % validated or not.
+
+% Limitations,
+% TODO : Romain
+% Too many paremeters for students
+% Horrible code
+% Critique sur l'approche
+% Rappel les isotop
+
+As already discussed, a significant limitation of our data is the
+missing isotopic dimension in the featured graph representation.
+Thus, distinct molecules differing only by isotopes have identical
+graph representations, leading to a one-to-many mapping where the
+model effectively "misses" data, as it cannot mathematically
+distinguish between standard and isotopically labeled molecules
+sharing the same topology.
+
+The architectural decision to stack three pre-trained encoders
+(SciBERT, SwinOCSR, and GIN-MoMu) onto the BioT5 backbone resulted in
+excessive model size. Despite utilizing LoRA, the massive parameter
+count led to inefficient training characterized by long epochs and
+slow convergence. The computational cost of processing image, text,
+and graph modalities simultaneously makes this approach limited for
+an academic student project.
 
 \newpage
 \printbibliography
@@ -568,7 +609,6 @@ ensures we haven't left out important information.
     \label{fig:xmolcap_architecture}
   \end{figure}
   \section{Results}
-
 \end{appendices}
 
 \end{document}
