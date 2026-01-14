@@ -4,6 +4,7 @@
 \usepackage{theme}
 \usepackage[title]{appendix}
 \usepackage{hyperref}
+\usepackage{listings}
 \usepackage[figurename=Fig.,font=small,labelfont=bf,labelsep=space]{caption}
 \renewcommand{\figureautorefname}{Fig.}
 \addbibresource{report_references.bib}
@@ -505,6 +506,24 @@ ensures we haven't left out important information.
     \label{tab:atom_features}
   \end{table}
 
+  \begin{table}[h]
+    \centering
+    \begin{tabular}{l|p{0.75\linewidth}}
+      \hline
+      \textbf{SMILES} & \textbf{Description} \\ \hline
+      \texttt{[Fe]} & The molecule is an iron group element atom that
+      has atomic number 26. It has a role as a micronutrient and an
+      Escherichia coli metabolite. \\
+      \texttt{[57Fe]} & The molecule is the stable isotope of iron
+      with relative atomic mass 56.935399, 2.1 atom percent natural
+      abundance and nuclear spin 1/2. \\ \hline
+    \end{tabular}
+    \caption{Isotopes differ but produce the same graph output.
+      Sample from validation dataset of the challenge, recovered
+    isotope from PubChem database.}
+    \label{tab:isotope_example}
+  \end{table}
+
   \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.5}
@@ -549,6 +568,7 @@ ensures we haven't left out important information.
     \label{fig:xmolcap_architecture}
   \end{figure}
   \section{Results}
+
 \end{appendices}
 
 \end{document}
