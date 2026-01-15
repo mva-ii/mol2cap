@@ -13,7 +13,7 @@ A PyTorch implementation of a multimodal molecular captioning system that genera
 This project implements **XMolCap**, a multimodal fusion model for molecular captioning that combines:
 
 - **Visual features** from Swin Transformer (2D molecular images)
-- **SMILES features** from RoBERTa (textual molecular representation)
+- **SMILES features** from SciBERT (textual molecular representation)
 - **Graph features** from MoMu GNN (3D molecular structure)
 - **Language model** T5 for text generation
 
