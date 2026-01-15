@@ -1,6 +1,8 @@
-\documentclass[11pt]{article}
+%\documentclass[11pt]{article}
+\documentclass[11pt, twocolumn]{article}
+%\usepackage[margin=2.5cm]{geometry}
 \usepackage[utf8]{inputenc}
-\usepackage[backend=biber]{biblatex}
+\usepackage[backend=biber, sorting=none]{biblatex}
 \usepackage{theme}
 \usepackage[title]{appendix}
 \usepackage{hyperref}
@@ -23,12 +25,12 @@
 
 \author{
   Romain Cargnello \email{romain.cargnello1@gmail.com} \\
-  Simon Sassi \email{sassisimon84@mail.com} \\
+  Simon Sassi \email{sassisimon84@gmail.com} \\
   Armand Blin \email{armand.blin@epita.fr}
 }
 
 \begin{document}
-
+\onecolumn
 % Ensure first page is page 1
 \setcounter{page}{0}
 
@@ -36,12 +38,12 @@
 \thispagestyle{plain}
 
 % ---- Summary table = Table of Contents ----
-\setcounter{tocdepth}{2} % 1 = sections, 2 = subsections
+\setcounter{tocdepth}{3}
 \tableofcontents
 \thispagestyle{empty}
 
 \newpage
-
+\twocolumn
 \section{Introduction}
 
 % The Introduction section (indicative length : less than 1 page)
@@ -61,7 +63,10 @@
 % • Improvement on the original method (e.g. new pre/post processing
 % steps, grid search for
 % optimal parameters etc.
-% Bilbiographie
+
+% TODO: Je mettrai un petit plus de contexte, ex. le contexte
+% scientifique de molt5, biot5, tout ces papiers. Aussi répartition
+% du travail et code réutilisé, cf voir plus haut en commentaire
 
 % **Repartition:**
 % Both : State of the art
@@ -69,24 +74,30 @@
 % Romain: Dataset + data
 % Simon : Code + training
 
-\subsection{Task Overview}
+% \subsection{Task Overview}
+Molecular captioning aims to describe chemical structures using
+natural language. This task is useful for applications such as
+automated reports and drug discovery. Many existing models, including
+MolT5\cite{molt5} and BioT5\cite{biot5}, treat molecules as text
+sequences using SMILES representations. While this approach works
+well, it ignores much of the structural information contained in the
+molecular graph itself. In this challenge, we focus on using the
+molecular structure directly. The goal is to connect two different
+types of data: molecular graphs, given as 2D atomic structures in
+PyTorch Geometric format, and meaningful natural language descriptions.
 
-% TODO : Armand
+To address this problem, we adapted the XMolCap model \cite{xmolcap},
+which combines Graph Neural Networks (GNNs), Vision Transformers on
+2d molecule images with language embeddings.
 
-% TODO: Je mettrai un petit plus de contexte, ex. le contexte
-% scientifique de molt5, biot5, tout ces papiers. Aussi répartition
-% du travail et code réutilisé, cf voir plus haut en commentaire
-The primary objective of this project is to develop a model capable
-of translating a molecule’s 2D atomic structure, represented as a
-graph, into a coherent human-readable text caption.
-
-% TODO: Je dirai que cette partie là est plutot pour Romain
-
-% Our dataset includes approximately 33,000 molecule-text pairs
-% containing detailed node and edge attributes. Model performance is
-% evaluated as a text-generation task using a composite score of BLEU-4
-% and a domain-specific BERTScore (using ChemBERTa), ensuring both
-% syntactic precision and semantic accuracy.
+We started from the original XMolCap repository and rewrote it, with
+less than 60\% of the original structure kept. We updated the
+training and data loading using recent Hugging Face tools, added
+Weights \& Biases for experiment tracking, and changed how graph and
+text features are combined. The work was shared equally as follows:
+the literature review was done jointly, Romain worked on data
+analysis and preprocessing, and Armand and Simon focused on code
+refactoring, model changes, and training.
 
 \section{Data}
 % The Data section (indicative length : 1 page) should provide a deep
@@ -100,15 +111,19 @@ graph, into a coherent human-readable text caption.
 % TODO: faire un plot 3d d'une molécule avec une caption son draw et
 % son smile et son selfies
 
-The used dataset is Chebi-20 \cite{edwards2021text2mol}, a benchmark
-dataset composed of 33,010 molecule-text pairs for cross-modal
+The challenge dataset Chebi-20 is taken from
+\cite{edwards2021text2mol}, a benchmark
+dataset composed of 33,008 molecule-text pairs for cross-modal
 molecular learning. It is specifically designed to bridge the gap
 between chemical structures and natural language.
 \autoref{fig:molecule_visualization} shows the representation and
 description of the first molecule of the dataset.
 
-To establish a consistent evaluation protocol, we allocate 1,000
-samples ($\approx 3\%$) to both the validation and test sets.
+% TODO : Romain -> reformuler, ce n'est pas nous qui allouons les
+% datasets mais les profs
+To establish a consistent evaluation protocol, 1,000
+samples ($\approx 3\%$) have been allocated to both the validation
+and test sets.
 Consequently, the training set retains the vast majority of the data,
 consisting of more than 31,000 samples ($\approx 94\%$). This
 distribution deviates from classical splitting ratios (e.g.,
@@ -126,16 +141,17 @@ attributes detailed in \autoref{tab:pyg_attributes}
 
 From a graphical point of view, each molecule is represented as a
 graph $G = (V, E)$ containing the following attributes: (i)
-\textbf{Node Features}: A tensor representing atoms attributes (ii)
-\textbf{Connectivity}: A coordinate format tensor defining the
-chemical bonds between atoms (iii) \textbf{Edge Features}: A tensor
+Node Features: A tensor representing atoms attributes (ii)
+Connectivity: A coordinate format tensor defining the
+chemical bonds between atoms (iii) Edge Features: A tensor
 encoding bond types. Each atom is represented using 9 attributes as
 described in \autoref{tab:atom_features}
 
 \subsection{Data transformation}
 
-In addition to the graph representation, the XMolCap framework
-\cite{xmolcap} uses three alternative molecular representations:
+% TODO: The xmolcap framework. Our framework inspired from xmolcap
+In addition to the graph representation, our framework inspired from
+XMolCap \cite{xmolcap} uses three alternative molecular representations:
 \begin{itemize}
   \item SMILES (Simplified Molecular Input Line Entry System): A
     linear string notation that encodes the molecular structure using
@@ -149,16 +165,17 @@ In addition to the graph representation, the XMolCap framework
     and connectivity of atoms in a standard diagrammatic format
 \end{itemize}
 
-SMILES and 2D Molecular Images are computed by transforming the PyG
-data into RDKIT \cite{rdkit} molecules, and SELFIES are computed
-using the SMILES representation. These three alternative molecular
-representations are shown in \autoref{tab:molecule_data}.
+% TODO: Romain we process, on a l'impression qu'on parle encore de xmolcap
+We processed dataset graphs by transforming the PyG
+data into RDKIT \cite{rdkit} molecules and then to SMILES, SELFIES
+and 2D Molecular Images. These three alternative molecular
+representations are shown in \autoref{tab:molecule_data} and the data
+processing pipeline is illustrated in \autoref{fig:xmolcap_architecture}.
 
 \subsection{Isotopic loss and graph duplication}
 
-A specific limitation of the current graph featurization lies in the
-handling of chemical isotopes. As detailed in
-\autoref{tab:atom_features} and \autoref{tab:isotope_example}, the
+A specific limitation of the challenge dataset lies in the handling
+of chemical isotopes. As detailed in \autoref{tab:atom_features}, the
 node feature extraction focuses on electronic and topological
 properties (e.g., atomic number, charge, hybridization) but excludes
 atomic mass or isotopic indicators. Consequently, distinct molecules
@@ -168,9 +185,9 @@ domain, where multiple unique dataset entries (distinct IDs) share
 the exact same \texttt{torch\_geometric} Data object. While the input
 graphs are mathematically identical, their target descriptions may
 differ slightly (e.g., specifying "labeled"), introducing a
-one-to-many mapping challenge for the model. This concerns 62 samples
-in the training set, 2 in the validation set and O in test set. This
-could also concern molecules in different sets.
+one-to-many mapping challenge for the model (see
+\autoref{tab:isotope_example} for an example). This concerns 62
+samples in the training set, 2 in the validation set and 0 in the test set.
 
 \section{Method}
 
@@ -186,7 +203,8 @@ To fulfill this molecule-to-text retrieval system project, we
 implemented and tested four different models. We explored
 architectures ranging from simple topological baselines to more
 complex multimodal dual-encoders. The provided baseline,
-\textit{MolGNN}, is based on a standard Graph Convolutional Network.
+MolGNN \cite{molgnn2020}, is based on a standard Graph Convolutional
+Network \ref{fig:MolGNN_system}.
 It uses isotropic convolution layers without atom-specific features
 and relies entirely on the graph connectivity structure to learn
 representations, optimizing a Mean Squared Error loss to align
@@ -204,12 +222,13 @@ mitigate graph isomorphism issues. This model introduces multi-scale
 pooling to capture diverse graph properties, along with random-walk
 positional encodings that provide the network with a coordinate
 system. These encodings enable the model to distinguish structurally
-similar but spatially distinct atoms, leading to an improved score of $0.6$.
+similar but spatially distinct atoms, leading to an improved score of
+$0.6$ on Kaggle.
 
 Next, we moved to a larger architecture based on dual-encoder models
 that align molecular graphs with pre-trained language models. For
 this approach, we used a domain-specific text encoder,
-\textit{ChemBERTa}, which was pre-trained on large-scale chemical
+ChemBERTa \cite{chemberta2020}, which was pre-trained on large-scale chemical
 data to capture molecular syntax better than generic transformers. To
 efficiently handle the increased number of parameters, we applied
 Low-Rank Adaptation (LoRA) during fine-tuning, resulting in a Kaggle
@@ -217,7 +236,7 @@ score of $0.65$.
 
 Despite these improvements, we explored a final architecture that
 fundamentally differs from the previous embedding-based approaches.
-We adopted a T5-based model, treating molecule captioning as a direct
+We adopted a enhanced T5-based model, treating molecule captioning as a direct
 translation task in order to better capture semantic nuances. This
 final model is detailed in the following section.
 
@@ -232,7 +251,7 @@ state-of-the-art model for molecular captioning that integrates
 visual, textual, and graph-based representations of molecules.
 It extracts rich feature representations from three primary
 molecular modalities (image, text, graph) using specialized
-pre-trained encoders.\autoref{fig:xmolcap_architecture} shows the architecture
+pre-trained encoders. \autoref{fig:xmolcap_architecture} shows the architecture
 of our adapted XMolCap model.
 
 \subsubsection{Encoder-Decoder Backbone: BioT5}
@@ -241,7 +260,7 @@ architecture designed to enhance cross-modal integration by combining
 chemical knowledge with natural language \cite{biot5}. Unlike traditional
 models that rely on SMILES strings, BioT5 utilizes SELFIES.
 
-The architecture is based on the T5 model. The process begins with input
+The process begins with input
 encoding, where the SELFIES string is tokenized into a sequence $X =
 [x_1, x_2, \dots, x_n]$. These tokens are transformed into vectors
 through an embedding layer:
@@ -279,8 +298,11 @@ Transformer that utilizes WordPiece tokenization with a
 specialized scientific vocabulary (SCIVOCAB). In our
 framework, the tokenized SMILES string $I_{smiles}$ is processed as:
 \begin{equation}
-  F_{smiles} = \text{TextEncoder}(I_{smiles}), \quad F_{smiles} \in
-  \mathbb{R}^{L_{smiles} \times E_{smiles}}
+  \begin{aligned}
+    F_{smiles} & =
+    \text{TextEncoder}(I_{smiles}), \\
+    F_{smiles} &\in \mathbb{R}^{L_{smiles} \times E_{smiles}}
+  \end{aligned}
 \end{equation}
 where $L_{smiles}$ is the sequence length (padded for uniformity) and
 $E_{smiles}$ is the embedding dimension. SciBERT effectively
@@ -289,7 +311,7 @@ molecular notations due to its unsupervised pretraining on scientific
 nomenclature.
 
 \subsubsection{Visual Structure Encoder: SwinOCSR}
-To extract features from molecular images, we employ
+To extract features from molecular images generated by RDKit, we employ
 SwinOCSR\cite{SwinOCSR}, an end-to-end optical chemical structure
 recognition model. Its backbone is a Swin
 Transformer, which utilizes a hierarchical architecture to capture
@@ -304,8 +326,11 @@ connections, effectively capturing global structural information. The
 feature extraction from a resized $224 \times 224$ image
 $I_{vision}$ is defined as:
 \begin{equation}
-  F_{vision} = \text{VisualEncoder}(I_{vision}), \quad F_{vision} \in
-  \mathbb{R}^{L_{vision} \times E_{vision}}
+  \begin{aligned}
+    F_{vision} &= \text{VisualEncoder}(I_{vision}), \\
+    F_{vision} &\in
+    \mathbb{R}^{L_{vision} \times E_{vision}}
+  \end{aligned}
 \end{equation}
 where $L_{vision}$ represents the sequence length and $E_{vision}$
 the visual embedding dimension. By using patch merging
@@ -329,12 +354,13 @@ and text representations in a joint embedding space:
   \mathcal{L} = -\log \frac{\exp(\text{sim}(z_{G},
   z_{T})/\tau)}{\sum_{j=1}^{N} \exp(\text{sim}(z_{G}, z_{T,j})/\tau)}
 \end{equation}
-For each molecule, we generate an atom list (nodes) and connection
-matrix (edges). The GIN-MoMu encoder extracts the graph features
+The GIN-MoMu encoder extracts the graph features from the kaggle dataset
 $F_{graph}$ as follows:
 \begin{equation}
-  F_{graph} = \text{GraphEncoder}(I_{nodes}, I_{edges}), \quad
-  F_{graph} \in \mathbb{R}^{L_{nodes} \times E_{graph}}
+  \begin{aligned}
+    & F_{graph} = \text{GraphEncoder}(I_{nodes}, I_{edges}), \\
+    & \quad F_{graph} \in \mathbb{R}^{L_{nodes} \times E_{graph}}
+  \end{aligned}
 \end{equation}
 where $L_{nodes}$ is the number of atoms and $E_{graph}$ is the
 structural embedding dimension. This allows the model to capture
@@ -357,40 +383,49 @@ where each head is computed as:
   \text{head}_i =
   \text{softmax}\left(\frac{(QW_i^Q)(KW_i^K)^T}{\sqrt{d_{model}/h}}\right)(VW_i^V)
 \end{equation}
-The SMF processes these modalities in a sequential stack.
-Starting with the initial encoder features $F_{enc}$, the flow
+The SMF processes these modalities in a sequential stack. Starting
+with the initial encoder features $F_{enc}$, the flow
 integrates modalities as follows:
+\begin{equation}
+  \begin{split}
+    F_{fused\_v}= \text{VisionFusion}(F_{enc}, F_{vision}) % \\
+    % & Q = F_{enc}; K,V = F_{vision}
+  \end{split}
+\end{equation}
+\begin{equation}
+  \begin{split}
+    F_{fused\_s} & = \text{TextFusion}(F_{fused\_v}, F_{smiles}) \\
+    & + F_{fused\_v}
+    % &  Q = F_{fused\_v},\; K,V = F_{smiles} \\
+  \end{split}
+\end{equation}
+\begin{equation}
+  \begin{split}
+    F_{fused\_g} &=
+    \text{GraphFusion}(F_{fused\_s}, F_{graph}) \\
+    &+ F_{fused\_s}, \\
+    % &Q = F_{fused\_s},\; K,V = F_{graph}. \\
+  \end{split}
+\end{equation}
 
-Vision Fusion integrates visual features
-$F_{vision}$ from SwinOCSR:
+Each fusion layer is computer as the following (e.g for the fusion layer) :
 \begin{equation}
-  F_{fused\_v}, W_{attn\_fused\_v} = \text{VisionFusion}(F_{enc},
-  F_{vision}), Q = F_{enc}, K, V = F_{vision}
+  \begin{split}
+    Q_v &= W^Q_v \cdot F_{enc} \\
+    K_v &= W^K_v \cdot F_{\text{vision}} \\
+    V_v &= W^V_v \cdot F_{\text{vision}} \\[0.5em]
+    & \text{VisionFusion}(F_{enc}, F_{vision}) =
+    \\ &\text{MultiHeadAttention}(Q_v, K_v, V_v)
+  \end{split}
 \end{equation}
-Text Fusion integrates SMILES features $F_{smiles}$
-from SciBERT, adding a skip connection to the vision-fused features:
-\begin{equation}
-  F_{fused\_s}, W_{attn\_fused\_s} =
-  \text{TextFusion}(F_{fused\_v}, F_{smiles}) + F_{fused\_v}, Q =
-  F_{fused\_v}, K, V = F_{smiles}
-\end{equation}
-Graph Fusion integrates structural features
-$F_{graph}$ from GIN-MoMu, adding a skip connection to the
-text-fused features:
-\begin{equation}
-  F_{fused\_g}, W_{attn\_fused\_g} =
-  \text{GraphFusion}(F_{fused\_s}, F_{graph}) + F_{fused\_s}, Q =
-  F_{fused\_s}, K, V = F_{graph}
-\end{equation}
-
 To mitigate noise and redundant information, a forget gate
 is applied after these interactions:
 \begin{equation}
-  F_{mask} = \sigma((F_{fused\_g} \oplus F_{enc})W_f)
+  F_{fused}
+  = \sigma\!\left((F_{fused\_g} \oplus F_{enc}) W_f\right)
+  \otimes F_{fused\_g}
 \end{equation}
-\begin{equation}
-  F_{fused} = F_{mask} \otimes F_{fused\_g}
-\end{equation}
+
 Finally, the fused output is added back to the original encoded
 features via a skip connection and normalized: $F_{enc\_final} =
 \text{Norm}(F_{fused}) + F_{enc}$. While vision and text serve as
@@ -414,13 +449,10 @@ that does all the training logic
 based on methods you can implement in the module class. It has also
 native logging, callbacks for
 batch\_end or test\_end stages that avoid to mix everything together.
-Additionally, it is made to be
-cross-platform so we didn't have to adapt the code to run on GPU or CPU.
 
 We use WandB for monitoring and saving checkpoints, which is a standard
-of ML experiment tracking.
-
-We train on a NVIDIA A100 GPU on the cloud for two days. We use AdamW
+of ML experiment tracking. A NVIDIA A100 GPU was used for training on
+the cloud for two days. We use AdamW
 with a learning rate of 1e-4, a batch size of 8 and enable deterministic
 training in Lightning Trainer with a fixed seed.
 
@@ -441,50 +473,35 @@ available from Europe.
 % 0.6 blue score.
 % On s'étonne des resultats sur le Kaggle.
 
+During initial experiments with the original pre-trained checkpoints,
+we observed very high performance on the competition validation set,
+with a BLEU-4 score of approximately 0.93 and a ROUGE-1 score of 0.96
+(see \autoref{tab:overfitted_model_metrics}). These values are higher
+than commonly reported results for molecular captioning on the
+ChEBI-20 dataset, where scores typically remain around 0.60 (see
+\autoref{tab:validation_results}). This difference suggested that the
+validation data may have been seen by the model.
+
+Further investigation showed that the BioT5 and XMolCap models had
+been pre-trained on the full ChEBI-20 dataset, which includes the
+molecules used in the competition. As a result, the models had prior
+access to the reference captions associated with the evaluation set.
+
+To obtain a more reliable evaluation, we chose not to fine-tune these
+pre-trained weights. Instead, we retrained the model backbone to
+ensure that no test data was seen during training. We note that some
+entries on the leaderboard report higher scores than our evaluation
+results described below. A possible explanation is the use of
+pre-trained models without full retraining, which could affect the
+validity of the evaluation.
+
 \subsection{Evaluation}
-\subsubsection{Metrics}
-
+% \subsubsection{Metrics}
 Based on the Kaggle submission scoring and standard practices for
-graph-to-text tasks, we chose to use BLEU-4 and ROUGE as our primary
-metrics. These allow us to measure both how accurate our chemical
-descriptions are and how complete they are compared to the ground truth.
-
-BLEU-4 measures precision: how much of our generated text correctly
-matches the reference. It specifically checks for matching sequences
-of four words (4-grams).
-
-$$
-\text{BLEU} = \text{BP} \cdot \exp \left( \sum_{n=1}^{4} w_n \log p_n \right)
-$$
-
-\begin{itemize}
-  \item $BP$: Brevity Penalty (prevents overly short outputs).
-  \item $p_n$: Precision of n-gram matches.
-  \item $w_n$: Weight for each n-gram size.
-\end{itemize}
-
-ROUGE measures recall: how much of the reference text was
-successfully captured by our model. This is critical for ensuring no
-key molecular features (like functional groups or bond types) are omitted.
-$$
-\text{ROUGE-N} = \frac{\sum
-\text{Count}_{\text{match}}(\text{gram}_n)}{\sum
-\text{Count}_{\text{total}}(\text{gram}_n)}
-$$
-\begin{itemize}
-  \item \textbf{Numerator}: Matching n-grams between output and reference.
-  \item \textbf{Denominator}: Total n-grams in the \textbf{reference} text.
-\end{itemize}
-
+graph-to-text tasks, we chose to use BLEU-4 and ROUGE (see appendix
+\ref{text:bleu_rouge} for more details) as our primary metrics.
 Together, BLEU ensures our generated words are correct, while ROUGE
 ensures we haven't left out important information.
-
-\subsubsection{Score on the validation set}
-
-The inference was performed on the validation set of the Kaggle challenge to
-compute standard
-natural language generation BLEU and ROUGE
-scores.
 
 As illustrated in Figure \ref{fig:training_metrics}, the evaluation
 loss shows a consistent decrease over the course of the training
@@ -496,15 +513,14 @@ metrics.
 
 The performance of our model is summarized in
 \autoref{tab:validation_results}. We were able to reproduce the same
-scores as \cite{xmolcap}.
-
-The ROUGE-1 score of 67.8 and ROUGE-2 score of 53.9 suggest strong
+scores as \cite{xmolcap}. The ROUGE-1 score of 0.678 and ROUGE-2
+score of 0.539 suggest strong
 content coverage and semantic alignment with the reference captions.
 This performance may be attributed to the SMF module, which
 allows the model to enrich feature representations by sequentially
 incorporating vision, text, and graph fusions.
 
-\subsection{Limitations and Conclusion}
+\subsection{Limitations}
 % The Result section (indicative length : 1 to 2 pages)
 % \textbf{should display numerical simulations on real time series}
 % (even if the original article was focused on images). If you
@@ -538,11 +554,25 @@ excessive model size. Despite utilizing LoRA, the massive parameter
 count led to inefficient training characterized by long epochs and
 slow convergence. The computational cost of processing image, text,
 and graph modalities simultaneously makes this approach limited for
-an academic student project. To further validate
+an academic student project.
+To further validate
 the contribution of each modality, we could have conducted ablation
 studies by removing one modality at a time and observing the impact
 on performance.
 
+\iffalse
+Finally, a critical observation is that the original checkpoint we
+tested on the Kaggle validation set surpassed current
+state-of-the-art benchmarks. This anomaly strongly suggested data
+contamination within the pre-trained biot5 model. It is highly likely
+that the massive pre-training corpora for backbones included
+molecules from our designated test set. Consequently, the model
+effectively "memorized" these structures during its original
+pre-training, rendering the test set a less reliable measure of
+generalization for this specific task. We had to retrain the biot5 weights.
+\fi
+
+\onecolumn
 \newpage
 \printbibliography
 
@@ -645,7 +675,7 @@ on performance.
     \label{tab:molecule_data}
   \end{table}
 
-  \begin{figure}
+  \begin{figure}[!ht]
     \centering
     \includegraphics[width=0.4\linewidth]{figures/molecule_3D.png}
     \caption{3D representation of the molecule of
@@ -654,6 +684,14 @@ on performance.
   \end{figure}
 
   \section{Method}
+
+  \begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/molgnn2020.png}
+    \caption{Overview of the whole MolGNN system}
+    \label{fig:MolGNN_system}
+  \end{figure}
+
   \begin{figure}
     \centering
     \includegraphics[width=\textwidth]{figures/XMolCap_Multimodal-architecture.pdf}
@@ -661,6 +699,7 @@ on performance.
     \label{fig:xmolcap_architecture}
   \end{figure}
   \section{Results}
+  \subsection{Evaluation}
   \begin{table}[h]
     \centering
     \input{figures/overfitted_model_metrics.tex}
@@ -708,6 +747,36 @@ on performance.
     model on the challenge validation set.}
     \label{tab:validation_results}
   \end{table}
+
+  \subsection{Metrics}
+  \label{text:bleu_rouge}
+  BLEU-4 measures precision: how much of our generated text correctly
+  matches the reference. It specifically checks for matching
+  sequences of four words (4-grams).
+
+  $$
+  \text{BLEU} = \text{BP} \cdot \exp \left( \sum_{n=1}^{4} w_n \log p_n \right)
+  $$
+
+  \begin{itemize}
+    \item $BP$: Brevity Penalty (prevents overly short outputs).
+    \item $p_n$: Precision of n-gram matches.
+    \item $w_n$: Weight for each n-gram size.
+  \end{itemize}
+
+  ROUGE measures recall: how much of the reference text was
+  successfully captured by our model. This is critical for ensuring
+  no key molecular features (like functional groups or bond types) are omitted.
+  $$
+  \text{ROUGE-N} = \frac{\sum
+  \text{Count}_{\text{match}}(\text{gram}_n)}{\sum
+  \text{Count}_{\text{total}}(\text{gram}_n)}
+  $$
+  \begin{itemize}
+    \item \textbf{Numerator}: Matching n-grams between output and reference.
+    \item \textbf{Denominator}: Total n-grams in the \textbf{reference} text.
+  \end{itemize}
+
 \end{appendices}
 
 \end{document}
